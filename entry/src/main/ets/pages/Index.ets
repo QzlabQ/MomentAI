@@ -977,6 +977,10 @@ struct TodoPage {
   @Local calendarMonth: Date = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
   @Local selectedDateKey: string = ''
   @Local calendarSlideX: number = 0
+  @Local calendarViewportWidth: number = 320
+  @Local isCalendarSliding: boolean = false
+  @Local showMonthPickerDialog: boolean = false
+  @Local monthPickerYear: number = new Date().getFullYear()
   @Local showRepeatChoiceDialog: boolean = false
   @Local repeatChoiceTitle: string = ''
   @Local repeatChoiceMessage: string = ''
@@ -1325,9 +1329,17 @@ struct TodoPage {
     return `${this.calendarMonth.getFullYear()}年${this.calendarMonth.getMonth() + 1}月`
   }
 
+  getMonthNumbers(): number[] {
+    return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  }
+
   getCalendarDays(): Date[] {
-    const year = this.calendarMonth.getFullYear()
-    const month = this.calendarMonth.getMonth()
+    return this.getCalendarDaysForMonth(this.calendarMonth)
+  }
+
+  getCalendarDaysForMonth(monthDate: Date): Date[] {
+    const year = monthDate.getFullYear()
+    const month = monthDate.getMonth()
     const firstDay = new Date(year, month, 1)
     const startOffset = firstDay.getDay()
     const startDate = new Date(year, month, 1 - startOffset)
@@ -1339,29 +1351,61 @@ struct TodoPage {
   }
 
   isCurrentMonth(date: Date): boolean {
-    return date.getFullYear() === this.calendarMonth.getFullYear() && date.getMonth() === this.calendarMonth.getMonth()
+    return this.isMonthDate(date, this.calendarMonth)
+  }
+
+  isMonthDate(date: Date, monthDate: Date): boolean {
+    return date.getFullYear() === monthDate.getFullYear() && date.getMonth() === monthDate.getMonth()
+  }
+
+  getCalendarSiblingMonth(offset: number): Date {
+    return new Date(this.calendarMonth.getFullYear(), this.calendarMonth.getMonth() + offset, 1)
+  }
+
+  isCalendarSiblingMonth(date: Date, offset: number): boolean {
+    return this.isMonthDate(date, this.getCalendarSiblingMonth(offset))
   }
 
   changeCalendarMonth(offset: number): void {
-    // Phase 1: 滑出当前日历
-    this.getUIContext().animateTo({ duration: 150, curve: Curve.EaseInOut }, () => {
-      this.calendarSlideX = -offset * 80
+    if (this.isCalendarSliding) {
+      return
+    }
+
+    const targetMonth = new Date(this.calendarMonth.getFullYear(), this.calendarMonth.getMonth() + offset, 1)
+    this.isCalendarSliding = true
+    this.getUIContext().animateTo({ duration: 0 }, () => {
+      this.calendarMonth = targetMonth
+      this.calendarSlideX = offset * this.calendarViewportWidth
     })
 
-    // Phase 2: 切换月份数据后，从反方向滑入新日历
     setTimeout(() => {
-      this.calendarMonth = new Date(this.calendarMonth.getFullYear(), this.calendarMonth.getMonth() + offset, 1)
-      this.calendarSlideX = offset * 80
-      this.getUIContext().animateTo({ duration: 150, curve: Curve.EaseInOut }, () => {
+      this.getUIContext().animateTo({ duration: 220, curve: Curve.EaseInOut }, () => {
         this.calendarSlideX = 0
       })
-    }, 150)
+    }, 16)
+
+    setTimeout(() => {
+      this.isCalendarSliding = false
+    }, 236)
   }
 
   selectCalendarDate(day: Date): void {
-    this.getUIContext().animateTo({ duration: 200, curve: Curve.EaseInOut }, () => {
-      this.selectedDateKey = this.getDateKey(day)
-    })
+    this.selectedDateKey = this.getDateKey(day)
+  }
+
+  openMonthPicker(): void {
+    this.monthPickerYear = this.calendarMonth.getFullYear()
+    this.showMonthPickerDialog = true
+  }
+
+  changeMonthPickerYear(offset: number): void {
+    this.monthPickerYear += offset
+  }
+
+  selectCalendarMonth(month: number): void {
+    this.calendarMonth = new Date(this.monthPickerYear, month - 1, 1)
+    this.calendarSlideX = 0
+    this.showMonthPickerDialog = false
   }
 
   @Builder
@@ -1606,6 +1650,120 @@ struct TodoPage {
   }
 
   @Builder
+  CalendarMonthGrid(monthOffset: number) {
+    GridRow({ columns: 7, gutter: 4 }) {
+      ForEach(this.getCalendarDaysForMonth(this.getCalendarSiblingMonth(monthOffset)), (day: Date) => {
+        GridCol() {
+          Stack({ alignContent: Alignment.Center }) {
+            Text(`${day.getDate()}`)
+              .fontSize(14)
+              .fontWeight(this.isSelectedDate(day) || this.hasRepeatTodoOnDate(day) ? FontWeight.Bold : FontWeight.Normal)
+              .fontColor(this.isSelectedDate(day) ? '#FFFFFF' : (this.isCalendarSiblingMonth(day, monthOffset) ? AppStyle.textPrimary : AppStyle.textTertiary))
+
+            if (this.hasRepeatTodoOnDate(day)) {
+              Circle()
+                .width(5)
+                .height(5)
+                .fill(this.isSelectedDate(day) ? '#FFFFFF' : AppStyle.primary)
+                .margin({ top: 24 })
+            }
+          }
+          .width('100%')
+          .height(34)
+          .backgroundColor(this.isSelectedDate(day) ? AppStyle.primary : (this.hasRepeatTodoOnDate(day) ? AppStyle.primarySoft : Color.Transparent))
+          .border({ width: this.isToday(day) && !this.isSelectedDate(day) ? 1 : 0, color: AppStyle.primary })
+          .borderRadius(12)
+          .opacity(this.isCalendarSiblingMonth(day, monthOffset) ? 1 : 0.42)
+          .animation({ duration: 200, curve: Curve.EaseInOut })
+          .onClick(() => {
+            this.selectCalendarDate(day)
+          })
+        }
+      }, (day: Date) => `${monthOffset}_${this.getCalendarSiblingMonth(monthOffset).getFullYear()}_${this.getCalendarSiblingMonth(monthOffset).getMonth()}_${this.getDateKey(day)}`)
+    }
+    .width(this.calendarViewportWidth)
+  }
+
+  @Builder
+  MonthPickerDialog() {
+    Stack({ alignContent: Alignment.Bottom }) {
+      Column() {}
+        .width('100%')
+        .height('100%')
+        .backgroundColor('rgba(0, 0, 0, 0.42)')
+        .onClick(() => {
+          this.showMonthPickerDialog = false
+        })
+
+      Column({ space: 14 }) {
+        Row() {
+          Button() {
+            Image($r('app.media.leftarrow'))
+              .width(20)
+              .height(20)
+          }
+          .type(ButtonType.Normal)
+          .backgroundColor(AppStyle.surfaceSoft)
+          .width(40)
+          .height(40)
+          .borderRadius(12)
+          .onClick(() => {
+            this.changeMonthPickerYear(-1)
+          })
+
+          Text(`${this.monthPickerYear}年`)
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(AppStyle.textPrimary)
+            .layoutWeight(1)
+            .textAlign(TextAlign.Center)
+
+          Button() {
+            Image($r('app.media.rightarrow'))
+              .width(20)
+              .height(20)
+          }
+          .type(ButtonType.Normal)
+          .backgroundColor(AppStyle.surfaceSoft)
+          .width(40)
+          .height(40)
+          .borderRadius(12)
+          .onClick(() => {
+            this.changeMonthPickerYear(1)
+          })
+        }
+        .width('100%')
+
+        GridRow({ columns: 4, gutter: 8 }) {
+          ForEach(this.getMonthNumbers(), (month: number) => {
+            GridCol() {
+              Text(`${month}月`)
+                .fontSize(16)
+                .fontWeight(this.calendarMonth.getFullYear() === this.monthPickerYear && this.calendarMonth.getMonth() + 1 === month ? FontWeight.Bold : FontWeight.Medium)
+                .fontColor(this.calendarMonth.getFullYear() === this.monthPickerYear && this.calendarMonth.getMonth() + 1 === month ? '#FFFFFF' : AppStyle.textPrimary)
+                .textAlign(TextAlign.Center)
+                .width('100%')
+                .height(44)
+                .backgroundColor(this.calendarMonth.getFullYear() === this.monthPickerYear && this.calendarMonth.getMonth() + 1 === month ? AppStyle.primary : AppStyle.surfaceSoft)
+                .borderRadius(12)
+                .onClick(() => {
+                  this.selectCalendarMonth(month)
+                })
+            }
+          }, (month: number) => `${this.monthPickerYear}_${month}`)
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .padding({ left: 24, right: 24, top: 22, bottom: 28 })
+      .backgroundColor(AppStyle.surface)
+      .borderRadius({ topLeft: 20, topRight: 20 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  @Builder
   CalendarView() {
     Column() {
       Row() {
@@ -1623,12 +1781,19 @@ struct TodoPage {
             this.changeCalendarMonth(-1)
           })
 
-        Text(this.getCalendarTitle())
-          .fontSize(18)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(AppStyle.textPrimary)
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
+        Row() {
+          Text(this.getCalendarTitle())
+            .fontSize(18)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(AppStyle.textPrimary)
+            .textAlign(TextAlign.Center)
+        }
+        .height(36)
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+        .onClick(() => {
+          this.openMonthPicker()
+        })
 
         Button() {
           Image($r('app.media.rightarrow'))
@@ -1659,43 +1824,28 @@ struct TodoPage {
       .width('100%')
       .margin({ bottom: 4 })
 
-      GridRow({ columns: 7, gutter: 4 }) {
-        ForEach(this.getCalendarDays(), (day: Date) => {
-          GridCol() {
-            Stack({ alignContent: Alignment.Center }) {
-              Text(`${day.getDate()}`)
-                .fontSize(14)
-                .fontWeight(this.isSelectedDate(day) || this.hasRepeatTodoOnDate(day) ? FontWeight.Bold : FontWeight.Normal)
-                .fontColor(this.isSelectedDate(day) ? '#FFFFFF' : (this.isCurrentMonth(day) ? AppStyle.textPrimary : AppStyle.textTertiary))
-
-              if (this.hasRepeatTodoOnDate(day)) {
-                Circle()
-                  .width(5)
-                  .height(5)
-                  .fill(this.isSelectedDate(day) ? '#FFFFFF' : AppStyle.primary)
-                  .margin({ top: 24 })
-              }
-            }
-            .width('100%')
-            .height(34)
-            .backgroundColor(this.isSelectedDate(day) ? AppStyle.primary : (this.hasRepeatTodoOnDate(day) ? AppStyle.primarySoft : Color.Transparent))
-            .border({ width: this.isToday(day) && !this.isSelectedDate(day) ? 1 : 0, color: AppStyle.primary })
-            .borderRadius(12)
-            .opacity(this.isCurrentMonth(day) ? 1 : 0.42)
-            .animation({ duration: 200, curve: Curve.EaseInOut })
-            .onClick(() => {
-              this.selectCalendarDate(day)
-            })
-          }
-        }, (day: Date) => this.getDateKey(day))
+      Stack({ alignContent: Alignment.TopStart }) {
+        Row() {
+          this.CalendarMonthGrid(-1)
+          this.CalendarMonthGrid(0)
+          this.CalendarMonthGrid(1)
+        }
+        .width(this.calendarViewportWidth * 3)
+        .translate({ x: -this.calendarViewportWidth + this.calendarSlideX })
       }
       .width('100%')
+      .clip(true)
+      .onAreaChange((oldValue: Area, newValue: Area) => {
+        const width = newValue.width as number
+        if (width > 0 && width !== this.calendarViewportWidth) {
+          this.calendarViewportWidth = width
+        }
+      })
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 8, bottom: 8 })
     .backgroundColor(AppStyle.bg)
     .margin({ left: 16, right: 16, bottom: 8 })
-    .translate({ x: this.calendarSlideX })
   }
 
   @Builder
@@ -1880,6 +2030,10 @@ struct TodoPage {
 
       if (this.showRepeatChoiceDialog) {
         this.RepeatChoiceDialog()
+      }
+
+      if (this.showMonthPickerDialog) {
+        this.MonthPickerDialog()
       }
     }
     .width('100%')
