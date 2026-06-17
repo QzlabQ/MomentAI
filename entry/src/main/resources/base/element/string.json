@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "label"
+    },
+    {
+      "name": "internet_permission_reason",
+      "value": "需要网络权限来调用DeepSeek大模型API"
+    },
+    {
+      "name": "reminder_permission_reason",
+      "value": "需要提醒权限来在到期时发送待办通知"
+    }
+  ]
+}

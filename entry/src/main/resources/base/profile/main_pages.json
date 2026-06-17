@@ -1,0 +1,15 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/NoteEdit",
+    "pages/TodoEdit",
+    "pages/SearchPage",
+    "pages/TagManage",
+    "pages/TrashPage",
+    "pages/Settings",
+    "pages/About",
+    "pages/DeveloperFeatures",
+    "pages/DeepSeekChat",
+    "pages/CompletedTodos"
+  ]
+}

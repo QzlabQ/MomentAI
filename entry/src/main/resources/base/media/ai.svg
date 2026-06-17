@@ -1,0 +1,16 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 灯泡主体：宽大，接近圆形 -->
+  <path d="M6 10C6 5.5 8.5 3 12 3C15.5 3 18 5.5 18 10C18 12.5 16.5 14 15.5 15.5C15 16.2 14.8 17 14.8 18H9.2C9.2 17 9 16.2 8.5 15.5C7.5 14 6 12.5 6 10Z" 
+        stroke="black" stroke-width="1.2" stroke-linejoin="round" fill="none"/>
+
+  <!-- 底部连接处：简单横线，与主体保持距离 -->
+  <line x1="10" y1="20" x2="14" y2="20" stroke="black" stroke-width="1.2" stroke-linecap="round"/>
+
+  <!-- 字母 A -->
+  <path d="M8.5 13 L10.5 7.5 L12.5 13 M9.5 11 L11.5 11" stroke="black" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <!-- 字母 I -->
+  <line x1="14.5" y1="7.5" x2="14.5" y2="13" stroke="black" stroke-width="1.2" stroke-linecap="round"/>
+  <line x1="13.5" y1="7.5" x2="15.5" y2="7.5" stroke="black" stroke-width="1.2" stroke-linecap="round"/>
+  <line x1="13.5" y1="13" x2="15.5" y2="13" stroke="black" stroke-width="1.2" stroke-linecap="round"/>
+</svg>
