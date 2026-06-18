@@ -4,18 +4,7 @@ import { notificationManager } from '@kit.NotificationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { common } from '@kit.AbilityKit';
 import { DateTimeFormatter } from '../utils/DateTimeFormatter';
-
-class TodoEditStyle {
-  static readonly bg: string = '#F6F7FB'
-  static readonly surface: string = '#FFFFFF'
-  static readonly surfaceSoft: string = '#EEF2F7'
-  static readonly primary: string = '#4267D6'
-  static readonly textPrimary: string = '#182033'
-  static readonly textSecondary: string = '#5E6677'
-  static readonly textTertiary: string = '#8A93A3'
-  static readonly border: string = '#E3E7EF'
-  static readonly danger: string = '#C2413B'
-}
+import { ThemeManager } from '../theme/Theme'
 
 interface GeneratedObjectLiteralInterface_1 {
   valid: boolean;
@@ -370,10 +359,10 @@ struct TodoEdit {
         Button() {
           Text('←')
             .fontSize(24)
-            .fontColor(TodoEditStyle.textPrimary)
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
         }
         .type(ButtonType.Normal)
-        .backgroundColor(TodoEditStyle.surface)
+        .backgroundColor(ThemeManager.getInstance().colors.surface)
         .width(44)
         .height(44)
         .borderRadius(12)
@@ -386,14 +375,14 @@ struct TodoEdit {
         Text(this.isNew ? '新建待办' : '编辑待办')
           .fontSize(20)
           .fontWeight(FontWeight.Medium)
-          .fontColor(TodoEditStyle.textPrimary)
+          .fontColor(ThemeManager.getInstance().colors.textPrimary)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
 
         if (!this.isNew) {
           Button('删除')
             .fontSize(16)
-            .fontColor(this.isDeleting ? TodoEditStyle.textTertiary : TodoEditStyle.danger)
+            .fontColor(this.isDeleting ? ThemeManager.getInstance().colors.textTertiary : ThemeManager.getInstance().colors.danger)
             .type(ButtonType.Normal)
             .backgroundColor(Color.Transparent)
             .enabled(!this.isDeleting)
@@ -404,7 +393,7 @@ struct TodoEdit {
 
         Button('保存')
           .fontSize(16)
-          .fontColor(this.isSaving ? TodoEditStyle.textTertiary : TodoEditStyle.primary)
+          .fontColor(this.isSaving ? ThemeManager.getInstance().colors.textTertiary : ThemeManager.getInstance().colors.primary)
           .type(ButtonType.Normal)
           .backgroundColor(Color.Transparent)
           .enabled(!this.isSaving)
@@ -421,12 +410,12 @@ struct TodoEdit {
           Column({ space: 8 }) {
             Text('标题')
               .fontSize(14)
-              .fontColor(TodoEditStyle.textSecondary)
+              .fontColor(ThemeManager.getInstance().colors.textSecondary)
               .width('100%')
             TextInput({ text: this.title, placeholder: '输入待办标题（必填）' })
               .fontSize(16)
-              .fontColor(TodoEditStyle.textPrimary)
-              .backgroundColor(TodoEditStyle.surfaceSoft)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
+              .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
               .borderRadius(12)
               .padding(12)
               .onChange((value: string) => {
@@ -438,12 +427,12 @@ struct TodoEdit {
           Column({ space: 8 }) {
             Text('描述')
               .fontSize(14)
-              .fontColor(TodoEditStyle.textSecondary)
+              .fontColor(ThemeManager.getInstance().colors.textSecondary)
               .width('100%')
             TextArea({ text: this.description, placeholder: '输入待办描述' })
               .fontSize(16)
-              .fontColor(TodoEditStyle.textPrimary)
-              .backgroundColor(TodoEditStyle.surfaceSoft)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
+              .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
               .borderRadius(12)
               .padding(12)
               .height(100)
@@ -456,13 +445,13 @@ struct TodoEdit {
           Column({ space: 12 }) {
             Text('是否重复')
               .fontSize(14)
-              .fontColor(TodoEditStyle.textSecondary)
+              .fontColor(ThemeManager.getInstance().colors.textSecondary)
               .width('100%')
             Row({ space: 12 }) {
               Button('不重复')
                 .fontSize(15)
-                .fontColor(this.isRepeating ? TodoEditStyle.textSecondary : '#FFFFFF')
-                .backgroundColor(this.isRepeating ? TodoEditStyle.surfaceSoft : TodoEditStyle.primary)
+                .fontColor(this.isRepeating ? ThemeManager.getInstance().colors.textSecondary : ThemeManager.getInstance().colors.textOnPrimary)
+                .backgroundColor(this.isRepeating ? ThemeManager.getInstance().colors.surfaceSoft : ThemeManager.getInstance().colors.primary)
                 .borderRadius(12)
                 .border({ width: 0 })
                 .layoutWeight(1)
@@ -473,8 +462,8 @@ struct TodoEdit {
                 })
               Button('重复')
                 .fontSize(15)
-                .fontColor(this.isRepeating ? '#FFFFFF' : '#49454F')
-                .backgroundColor(this.isRepeating ? TodoEditStyle.primary : TodoEditStyle.surfaceSoft)
+                .fontColor(this.isRepeating ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textSecondary)
+                .backgroundColor(this.isRepeating ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surfaceSoft)
                 .borderRadius(12)
                 .border({ width: 0 })
                 .layoutWeight(1)
@@ -494,14 +483,14 @@ struct TodoEdit {
             Column({ space: 12 }) {
               Text('重复周期')
                 .fontSize(14)
-                .fontColor(TodoEditStyle.textSecondary)
+                .fontColor(ThemeManager.getInstance().colors.textSecondary)
                 .width('100%')
               Column({ space: 12 }) {
                 Row({ space: 12 }) {
                   Button('每天')
                     .fontSize(15)
-                    .fontColor(this.repeatType === RepeatType.DAILY ? '#FFFFFF' : TodoEditStyle.textSecondary)
-                    .backgroundColor(this.repeatType === RepeatType.DAILY ? TodoEditStyle.primary : TodoEditStyle.surfaceSoft)
+                    .fontColor(this.repeatType === RepeatType.DAILY ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textSecondary)
+                    .backgroundColor(this.repeatType === RepeatType.DAILY ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surfaceSoft)
                     .borderRadius(12)
                     .border({ width: 0 })
                     .layoutWeight(1)
@@ -511,8 +500,8 @@ struct TodoEdit {
                     })
                   Button('每周')
                     .fontSize(15)
-                    .fontColor(this.repeatType === RepeatType.WEEKLY ? '#FFFFFF' : TodoEditStyle.textSecondary)
-                    .backgroundColor(this.repeatType === RepeatType.WEEKLY ? TodoEditStyle.primary : TodoEditStyle.surfaceSoft)
+                    .fontColor(this.repeatType === RepeatType.WEEKLY ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textSecondary)
+                    .backgroundColor(this.repeatType === RepeatType.WEEKLY ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surfaceSoft)
                     .borderRadius(12)
                     .border({ width: 0 })
                     .layoutWeight(1)
@@ -525,8 +514,8 @@ struct TodoEdit {
                 Row({ space: 12 }) {
                   Button('每月')
                     .fontSize(15)
-                    .fontColor(this.repeatType === RepeatType.MONTHLY ? '#FFFFFF' : TodoEditStyle.textSecondary)
-                    .backgroundColor(this.repeatType === RepeatType.MONTHLY ? TodoEditStyle.primary : TodoEditStyle.surfaceSoft)
+                    .fontColor(this.repeatType === RepeatType.MONTHLY ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textSecondary)
+                    .backgroundColor(this.repeatType === RepeatType.MONTHLY ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surfaceSoft)
                     .borderRadius(12)
                     .border({ width: 0 })
                     .layoutWeight(1)
@@ -536,8 +525,8 @@ struct TodoEdit {
                     })
                   Button('每年')
                     .fontSize(15)
-                    .fontColor(this.repeatType === RepeatType.YEARLY ? '#FFFFFF' : TodoEditStyle.textSecondary)
-                    .backgroundColor(this.repeatType === RepeatType.YEARLY ? TodoEditStyle.primary : TodoEditStyle.surfaceSoft)
+                    .fontColor(this.repeatType === RepeatType.YEARLY ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textSecondary)
+                    .backgroundColor(this.repeatType === RepeatType.YEARLY ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surfaceSoft)
                     .borderRadius(12)
                     .border({ width: 0 })
                     .layoutWeight(1)
@@ -556,18 +545,18 @@ struct TodoEdit {
               Column({ space: 8 }) {
                 Text('选择星期')
                   .fontSize(14)
-                  .fontColor('#49454F')
+                  .fontColor(ThemeManager.getInstance().colors.textSecondary)
                   .width('100%')
                 Row() {
                   ForEach(['一', '二', '三', '四', '五', '六', '日'], (day: string, index: number) => {
                     Text(`周${day}`)
                       .fontSize(14)
-                      .fontColor(this.dayOfWeek === index + 1 ? '#FFFFFF' : TodoEditStyle.textTertiary)
+                      .fontColor(this.dayOfWeek === index + 1 ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textTertiary)
                       .width(40)
                       .height(40)
                       .textAlign(TextAlign.Center)
                       .borderRadius(10)
-                      .backgroundColor(this.dayOfWeek === index + 1 ? TodoEditStyle.primary : TodoEditStyle.surface)
+                      .backgroundColor(this.dayOfWeek === index + 1 ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surface)
                       .onClick(() => {
                         this.dayOfWeek = index + 1
                       })
@@ -576,7 +565,7 @@ struct TodoEdit {
                 .width('100%')
                 .justifyContent(FlexAlign.SpaceBetween)
                 .padding(12)
-                .backgroundColor(TodoEditStyle.surfaceSoft)
+                .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
                 .borderRadius(14)
               }
               .width('100%')
@@ -592,14 +581,14 @@ struct TodoEdit {
                     Text('时间')
                       .fontSize(16)
                       .fontWeight(FontWeight.Bold)
-                      .fontColor(TodoEditStyle.primary)
+                      .fontColor(ThemeManager.getInstance().colors.primary)
                   }
                   .width('100%')
                   
                   Column({ space: 8 }) {
                     Text('选择日期')
                       .fontSize(14)
-                      .fontColor('#49454F')
+                      .fontColor(ThemeManager.getInstance().colors.textSecondary)
                       .width('100%')
                     GridRow({ columns: 7, gutter: 8 }) {
                       ForEach(this.getValidDaysForMonth(1), 
@@ -607,12 +596,12 @@ struct TodoEdit {
                           GridCol() {
                             Text(`${day}`)
                               .fontSize(14)
-                              .fontColor(this.dueDayOfMonth === day ? '#FFFFFF' : TodoEditStyle.textPrimary)
+                              .fontColor(this.dueDayOfMonth === day ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textPrimary)
                               .textAlign(TextAlign.Center)
                               .width('100%')
                               .height(40)
                               .borderRadius(10)
-                              .backgroundColor(this.dueDayOfMonth === day ? TodoEditStyle.primary : TodoEditStyle.surfaceSoft)
+                              .backgroundColor(this.dueDayOfMonth === day ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surfaceSoft)
                               .onClick(() => {
                                 this.dueDayOfMonth = day
                               })
@@ -621,14 +610,14 @@ struct TodoEdit {
                     }
                     .width('100%')
                     .padding(8)
-                    .backgroundColor(TodoEditStyle.surface)
+                    .backgroundColor(ThemeManager.getInstance().colors.surface)
                     .borderRadius(12)
                   }
                   .width('100%')
                 }
                 .width('100%')
                 .padding(16)
-                .backgroundColor(TodoEditStyle.surfaceSoft)
+                .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
                 .borderRadius(14)
               }
               .width('100%')
@@ -644,14 +633,14 @@ struct TodoEdit {
                     Text('时间')
                       .fontSize(16)
                       .fontWeight(FontWeight.Bold)
-                      .fontColor(TodoEditStyle.primary)
+                      .fontColor(ThemeManager.getInstance().colors.primary)
                   }
                   .width('100%')
                   
                   Column({ space: 8 }) {
                     Text('选择月份')
                       .fontSize(14)
-                      .fontColor('#49454F')
+                      .fontColor(ThemeManager.getInstance().colors.textSecondary)
                       .width('100%')
                     GridRow({ columns: 4, gutter: 8 }) {
                       ForEach([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 
@@ -659,12 +648,12 @@ struct TodoEdit {
                           GridCol() {
                             Text(`${month}月`)
                               .fontSize(14)
-                              .fontColor(this.dueMonth === month ? '#FFFFFF' : TodoEditStyle.textPrimary)
+                              .fontColor(this.dueMonth === month ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textPrimary)
                               .textAlign(TextAlign.Center)
                               .width('100%')
                               .height(40)
                               .borderRadius(10)
-                              .backgroundColor(this.dueMonth === month ? TodoEditStyle.primary : TodoEditStyle.surfaceSoft)
+                              .backgroundColor(this.dueMonth === month ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surfaceSoft)
                               .onClick(() => {
                                 this.dueMonth = month
                               })
@@ -673,12 +662,12 @@ struct TodoEdit {
                     }
                     .width('100%')
                     .padding(8)
-                    .backgroundColor(TodoEditStyle.surface)
+                    .backgroundColor(ThemeManager.getInstance().colors.surface)
                     .borderRadius(12)
 
                     Text('选择日期')
                       .fontSize(14)
-                      .fontColor('#49454F')
+                      .fontColor(ThemeManager.getInstance().colors.textSecondary)
                       .width('100%')
                     GridRow({ columns: 7, gutter: 8 }) {
                       ForEach(this.getValidDaysForMonth(this.dueMonth), 
@@ -686,12 +675,12 @@ struct TodoEdit {
                           GridCol() {
                             Text(`${day}`)
                               .fontSize(14)
-                              .fontColor(this.dueDayOfMonth === day ? '#FFFFFF' : TodoEditStyle.textPrimary)
+                              .fontColor(this.dueDayOfMonth === day ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textPrimary)
                               .textAlign(TextAlign.Center)
                               .width('100%')
                               .height(40)
                               .borderRadius(10)
-                              .backgroundColor(this.dueDayOfMonth === day ? TodoEditStyle.primary : TodoEditStyle.surfaceSoft)
+                              .backgroundColor(this.dueDayOfMonth === day ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surfaceSoft)
                               .onClick(() => {
                                 this.dueDayOfMonth = day
                               })
@@ -700,14 +689,14 @@ struct TodoEdit {
                     }
                     .width('100%')
                     .padding(8)
-                    .backgroundColor(TodoEditStyle.surface)
+                    .backgroundColor(ThemeManager.getInstance().colors.surface)
                     .borderRadius(12)
                   }
                   .width('100%')
                 }
                 .width('100%')
                 .padding(16)
-                .backgroundColor(TodoEditStyle.surfaceSoft)
+                .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
                 .borderRadius(14)
               }
               .width('100%')
@@ -717,22 +706,22 @@ struct TodoEdit {
           Column({ space: 12 }) {
               Text(this.isRepeating ? '起始时间' : '时间')
                 .fontSize(14)
-                .fontColor(TodoEditStyle.textSecondary)
+                .fontColor(ThemeManager.getInstance().colors.textSecondary)
                 .width('100%')
               Row() {
                 Text(this.formatDateTime(this.dueDate, this.dueHour, this.dueMinute))
                   .fontSize(16)
-                  .fontColor(TodoEditStyle.textPrimary)
+                  .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 Blank()
                 Text('选择日期')
                   .fontSize(14)
-                  .fontColor(TodoEditStyle.primary)
+                  .fontColor(ThemeManager.getInstance().colors.primary)
               }
               .width('100%')
               .height(48)
               .padding({ left: 16, right: 16 })
-              .backgroundColor(TodoEditStyle.surface)
-              .border({ width: 1, color: TodoEditStyle.border })
+              .backgroundColor(ThemeManager.getInstance().colors.surface)
+              .border({ width: 1, color: ThemeManager.getInstance().colors.border })
               .borderRadius(12)
               .onClick(() => {
                 this.showDueDatePickerDialog()
@@ -740,17 +729,17 @@ struct TodoEdit {
               Row() {
                 Text(`${String(this.dueHour).padStart(2, '0')}:${String(this.dueMinute).padStart(2, '0')}`)
                   .fontSize(16)
-                  .fontColor(TodoEditStyle.textPrimary)
+                  .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 Blank()
                 Text('选择时间')
                   .fontSize(14)
-                  .fontColor(TodoEditStyle.primary)
+                  .fontColor(ThemeManager.getInstance().colors.primary)
               }
               .width('100%')
               .height(48)
               .padding({ left: 16, right: 16 })
-              .backgroundColor(TodoEditStyle.surface)
-              .border({ width: 1, color: TodoEditStyle.border })
+              .backgroundColor(ThemeManager.getInstance().colors.surface)
+              .border({ width: 1, color: ThemeManager.getInstance().colors.border })
               .borderRadius(12)
               .onClick(() => {
                 this.showDueTimePickerDialog()
@@ -763,7 +752,7 @@ struct TodoEdit {
             Row() {
               Text('提醒')
                 .fontSize(14)
-                .fontColor(TodoEditStyle.textSecondary)
+                .fontColor(ThemeManager.getInstance().colors.textSecondary)
               Blank()
               Toggle({ type: ToggleType.Switch, isOn: this.enableReminder })
                 .onChange((value: boolean) => {
@@ -782,11 +771,11 @@ struct TodoEdit {
       }
       .layoutWeight(1)
       .width('100%')
-      .backgroundColor(TodoEditStyle.bg)
+      .backgroundColor(ThemeManager.getInstance().colors.bg)
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(TodoEditStyle.bg)
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .bindSheet(this.showToast, this.buildToastSheet(), {
       height: 60,
@@ -838,12 +827,12 @@ struct TodoEdit {
     Column() {
       Text(this.toastMessage)
         .fontSize(16)
-        .fontColor(Color.White)
+        .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
     }
     .width('100%')
     .height('100%')
     .justifyContent(FlexAlign.Center)
-    .backgroundColor('#323135')
+    .backgroundColor(ThemeManager.getInstance().colors.toastBg)
     .borderRadius(4)
   }
 
@@ -853,15 +842,15 @@ struct TodoEdit {
       Text('警告')
         .fontSize(18)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#B3261E')
+        .fontColor(ThemeManager.getInstance().colors.danger)
         .margin({ bottom: 16 })
       Text(this.warningMessage)
         .fontSize(14)
-        .fontColor(TodoEditStyle.textSecondary)
+        .fontColor(ThemeManager.getInstance().colors.textSecondary)
         .textAlign(TextAlign.Center)
       Button('我知道了')
         .fontSize(16)
-        .fontColor(TodoEditStyle.primary)
+        .fontColor(ThemeManager.getInstance().colors.primary)
         .type(ButtonType.Normal)
         .backgroundColor(Color.Transparent)
         .margin({ top: 24 })
@@ -873,7 +862,7 @@ struct TodoEdit {
     .height('100%')
     .justifyContent(FlexAlign.Center)
     .padding(24)
-    .backgroundColor(TodoEditStyle.bg)
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
     .borderRadius(16)
   }
 
@@ -883,20 +872,20 @@ struct TodoEdit {
       Text(this.warningTitle)
         .fontSize(22)
         .fontWeight(FontWeight.Bold)
-        .fontColor(TodoEditStyle.textPrimary)
+        .fontColor(ThemeManager.getInstance().colors.textPrimary)
         .margin({ bottom: 16 })
       Text(this.confirmMessage)
         .fontSize(14)
-        .fontColor(TodoEditStyle.textSecondary)
+        .fontColor(ThemeManager.getInstance().colors.textSecondary)
         .textAlign(TextAlign.Start)
         .lineHeight(20)
         .layoutWeight(1)
       Row() {
         Button('取消')
           .fontSize(16)
-          .fontColor(TodoEditStyle.primary)
+          .fontColor(ThemeManager.getInstance().colors.primary)
           .type(ButtonType.Normal)
-          .backgroundColor(TodoEditStyle.surfaceSoft)
+          .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
           .borderRadius(12)
           .layoutWeight(1)
           .height(48)
@@ -905,9 +894,9 @@ struct TodoEdit {
           })
         Button('确定')
           .fontSize(16)
-          .fontColor('#FFFFFF')
+          .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
           .type(ButtonType.Normal)
-          .backgroundColor(TodoEditStyle.primary)
+          .backgroundColor(ThemeManager.getInstance().colors.primary)
           .borderRadius(12)
           .layoutWeight(1)
           .height(48)
@@ -922,7 +911,7 @@ struct TodoEdit {
     .width('100%')
     .height('100%')
     .padding(24)
-    .backgroundColor(TodoEditStyle.bg)
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
     .borderRadius(16)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
@@ -933,7 +922,7 @@ struct TodoEdit {
       Text('选择时间')
         .fontSize(18)
         .fontWeight(FontWeight.Bold)
-        .fontColor(TodoEditStyle.textPrimary)
+        .fontColor(ThemeManager.getInstance().colors.textPrimary)
         .margin({ bottom: 20 })
       
       TimePicker({
@@ -950,9 +939,9 @@ struct TodoEdit {
       
       Button('确定')
         .fontSize(16)
-        .fontColor('#FFFFFF')
+        .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
         .type(ButtonType.Normal)
-        .backgroundColor(TodoEditStyle.primary)
+        .backgroundColor(ThemeManager.getInstance().colors.primary)
         .borderRadius(12)
         .width('100%')
         .height(48)
@@ -964,7 +953,7 @@ struct TodoEdit {
     .width('100%')
     .height('100%')
     .padding(24)
-    .backgroundColor(TodoEditStyle.bg)
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
     .borderRadius(16)
   }
 

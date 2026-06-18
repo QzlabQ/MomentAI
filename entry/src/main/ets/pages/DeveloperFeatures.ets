@@ -1,3 +1,5 @@
+import { ThemeManager } from '../theme/Theme'
+
 @Entry
 @ComponentV2
 struct DeveloperFeatures {
@@ -36,7 +38,7 @@ struct DeveloperFeatures {
         Text('开发者功能')
           .fontSize(22)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#1C1B1F')
+          .fontColor(ThemeManager.getInstance().colors.textPrimary)
           .layoutWeight(1)
           .padding({ left: 12 })
       }
@@ -47,16 +49,16 @@ struct DeveloperFeatures {
         Row() {
           Text('DeepSeek云端大模型调用')
             .fontSize(16)
-            .fontColor('#1C1B1F')
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
             .layoutWeight(1)
 
           Text('>')
             .fontSize(16)
-            .fontColor('#79747E')
+            .fontColor(ThemeManager.getInstance().colors.textTertiary)
         }
         .width('100%')
         .padding({ left: 20, right: 20, top: 16, bottom: 16 })
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(ThemeManager.getInstance().colors.surface)
         .onClick(() => {
           if (this.uiContext) {
             this.uiContext.getRouter().pushUrl({
@@ -76,7 +78,7 @@ struct DeveloperFeatures {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F8F5FF')
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

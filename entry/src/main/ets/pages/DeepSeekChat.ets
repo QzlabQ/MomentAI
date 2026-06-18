@@ -2,6 +2,7 @@ import { http } from '@kit.NetworkKit'
 import { BusinessError } from '@kit.BasicServicesKit'
 import { DeepSeekMessage, DeepSeekRequest, DeepSeekResponse, DeepSeekChoice } from '../models/DeepSeek'
 import { DEEPSEEK_API_KEY } from '../config/ApiConfig.generated'
+import { ThemeManager } from '../theme/Theme'
 
 @Entry
 @ComponentV2
@@ -145,7 +146,7 @@ struct DeepSeekChat {
         Text('DeepSeek大模型')
           .fontSize(22)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#1C1B1F')
+          .fontColor(ThemeManager.getInstance().colors.textPrimary)
           .layoutWeight(1)
           .padding({ left: 12 })
       }
@@ -157,23 +158,23 @@ struct DeepSeekChat {
           Scroll() {
             Text(this.responseText)
               .fontSize(16)
-              .fontColor('#1C1B1F')
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .width('100%')
               .padding(20)
           }
           .layoutWeight(1)
           .width('100%')
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(ThemeManager.getInstance().colors.surface)
         } else {
           Column() {
             Text('请输入问题并点击发送')
               .fontSize(16)
-              .fontColor('#79747E')
+              .fontColor(ThemeManager.getInstance().colors.textTertiary)
           }
           .layoutWeight(1)
           .width('100%')
           .justifyContent(FlexAlign.Center)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(ThemeManager.getInstance().colors.surface)
         }
 
         Row() {
@@ -181,7 +182,7 @@ struct DeepSeekChat {
             .layoutWeight(1)
             .height(40)
             .borderRadius(4)
-            .backgroundColor('#F5F5F5')
+            .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
             .padding({ left: 16, right: 16 })
             .onChange((value: string) => {
               this.inputText = value
@@ -207,7 +208,7 @@ struct DeepSeekChat {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F8F5FF')
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

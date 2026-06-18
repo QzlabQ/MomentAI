@@ -1,18 +1,7 @@
 import { Todo, TodoStatus } from '../models/Note'
 import { DataService } from '../services/DataService'
 import { DateTimeFormatter } from '../utils/DateTimeFormatter'
-
-class CompletedStyle {
-  static readonly bg: string = '#F6F7FB'
-  static readonly surface: string = '#FFFFFF'
-  static readonly primary: string = '#4267D6'
-  static readonly textPrimary: string = '#202124'
-  static readonly textSecondary: string = '#6B7280'
-  static readonly textMuted: string = '#A0A7B5'
-  static readonly border: string = '#E8ECF3'
-  static readonly success: string = '#2E7D59'
-  static readonly successSoft: string = '#E7F5EE'
-}
+import { ThemeManager } from '../theme/Theme'
 
 @Entry
 @ComponentV2
@@ -60,12 +49,12 @@ struct CompletedTodos {
       Circle()
         .width(24)
         .height(24)
-        .fill(CompletedStyle.success)
+        .fill(ThemeManager.getInstance().colors.success)
 
       Polyline({ width: 14, height: 10 })
         .points([[1.5, 5.2], [5.5, 8.8], [12.8, 1.4]])
         .fillOpacity(0)
-        .stroke(Color.White)
+        .stroke(ThemeManager.getInstance().colors.textOnPrimary)
         .strokeWidth(2.6)
         .strokeLineCap(LineCapStyle.Round)
         .strokeLineJoin(LineJoinStyle.Round)
@@ -87,7 +76,7 @@ struct CompletedTodos {
         Circle()
           .width(76)
           .height(76)
-          .fill(CompletedStyle.successSoft)
+          .fill(ThemeManager.getInstance().colors.successSoft)
         this.CompletedIcon(false)
       }
       .width(76)
@@ -97,11 +86,11 @@ struct CompletedTodos {
       Text('暂无已完成待办')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor(CompletedStyle.textPrimary)
+        .fontColor(ThemeManager.getInstance().colors.textPrimary)
 
       Text('完成待办后，它会自动出现在这里')
         .fontSize(14)
-        .fontColor(CompletedStyle.textSecondary)
+        .fontColor(ThemeManager.getInstance().colors.textSecondary)
         .margin({ top: 6 })
     }
     .layoutWeight(1)
@@ -131,18 +120,18 @@ struct CompletedTodos {
           Text(todo.title)
             .fontSize(17)
             .fontWeight(FontWeight.Medium)
-            .fontColor(CompletedStyle.textPrimary)
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .decoration({ type: TextDecorationType.LineThrough, color: CompletedStyle.textMuted })
+            .decoration({ type: TextDecorationType.LineThrough, color: ThemeManager.getInstance().colors.textTertiary })
             .layoutWeight(1)
 
           Text('已完成')
             .fontSize(11)
             .fontWeight(FontWeight.Medium)
-            .fontColor(CompletedStyle.success)
+            .fontColor(ThemeManager.getInstance().colors.success)
             .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-            .backgroundColor(CompletedStyle.successSoft)
+            .backgroundColor(ThemeManager.getInstance().colors.successSoft)
             .borderRadius(8)
             .margin({ left: 10 })
         }
@@ -152,17 +141,17 @@ struct CompletedTodos {
         if (todo.description) {
           Text(todo.description)
             .fontSize(14)
-            .fontColor(CompletedStyle.textSecondary)
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
             .width('100%')
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .margin({ top: 6 })
-            .decoration({ type: TextDecorationType.LineThrough, color: CompletedStyle.textMuted })
+            .decoration({ type: TextDecorationType.LineThrough, color: ThemeManager.getInstance().colors.textTertiary })
         }
 
         Text(`完成于 ${this.formatDate(todo.updatedAt)}`)
           .fontSize(12)
-          .fontColor(CompletedStyle.textMuted)
+          .fontColor(ThemeManager.getInstance().colors.textTertiary)
           .width('100%')
           .margin({ top: 8 })
       }
@@ -179,9 +168,9 @@ struct CompletedTodos {
     }
     .width('100%')
     .padding({ left: 12, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(CompletedStyle.surface)
+    .backgroundColor(ThemeManager.getInstance().colors.surface)
     .borderRadius(14)
-    .border({ width: 1, color: CompletedStyle.border })
+    .border({ width: 1, color: ThemeManager.getInstance().colors.border })
     .margin({ bottom: 10 })
     .opacity(this.restoringTodoId === todo.id ? 0.32 : 1)
     .scale({ x: this.restoringTodoId === todo.id ? 0.98 : 1, y: this.restoringTodoId === todo.id ? 0.98 : 1 })
@@ -214,12 +203,12 @@ struct CompletedTodos {
           Text('已完成')
             .fontSize(24)
             .fontWeight(FontWeight.Bold)
-            .fontColor(CompletedStyle.textPrimary)
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
             .width('100%')
 
           Text(`${this.todos.length} 条已完成待办`)
             .fontSize(13)
-            .fontColor(CompletedStyle.textSecondary)
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
             .width('100%')
             .margin({ top: 3 })
         }
@@ -235,10 +224,10 @@ struct CompletedTodos {
           LoadingProgress()
             .width(42)
             .height(42)
-            .color(CompletedStyle.primary)
+            .color(ThemeManager.getInstance().colors.primary)
           Text('加载中...')
             .fontSize(14)
-            .fontColor(CompletedStyle.textSecondary)
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
             .margin({ top: 12 })
         }
         .layoutWeight(1)
@@ -262,7 +251,7 @@ struct CompletedTodos {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(CompletedStyle.bg)
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

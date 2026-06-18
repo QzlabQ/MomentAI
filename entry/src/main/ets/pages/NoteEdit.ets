@@ -5,19 +5,7 @@ import { BusinessError } from '@kit.BasicServicesKit'
 import { photoAccessHelper } from '@kit.MediaLibraryKit'
 import { KeyboardAvoidMode } from '@kit.ArkUI'
 import { pasteboard } from '@kit.BasicServicesKit'
-
-class NoteEditStyle {
-  static readonly bg: string = '#F6F7FB'
-  static readonly surface: string = '#FFFFFF'
-  static readonly surfaceSoft: string = '#EEF2F7'
-  static readonly primary: string = '#4267D6'
-  static readonly primarySoft: string = '#EAF0FF'
-  static readonly textPrimary: string = '#182033'
-  static readonly textSecondary: string = '#5E6677'
-  static readonly textTertiary: string = '#8A93A3'
-  static readonly border: string = '#E3E7EF'
-  static readonly danger: string = '#C2413B'
-}
+import { ThemeManager } from '../theme/Theme'
 
 @Entry
 @ComponentV2
@@ -406,10 +394,10 @@ struct NoteEdit {
           Button() {
             Text('←')
               .fontSize(24)
-              .fontColor(NoteEditStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
           }
           .type(ButtonType.Normal)
-          .backgroundColor(NoteEditStyle.surface)
+          .backgroundColor(ThemeManager.getInstance().colors.surface)
           .width(44)
           .height(44)
           .borderRadius(12)
@@ -432,14 +420,14 @@ struct NoteEdit {
           if (!this.isPreview && !this.isNew) {
             Button() {
               Column() {
-                Row() {}.width(18).height(2).backgroundColor(NoteEditStyle.textPrimary).borderRadius(1)
-                Row() {}.width(18).height(2).backgroundColor(NoteEditStyle.textPrimary).borderRadius(1).margin({ top: 4, bottom: 4 })
-                Row() {}.width(18).height(2).backgroundColor(NoteEditStyle.textPrimary).borderRadius(1)
+                Row() {}.width(18).height(2).backgroundColor(ThemeManager.getInstance().colors.textPrimary).borderRadius(1)
+                Row() {}.width(18).height(2).backgroundColor(ThemeManager.getInstance().colors.textPrimary).borderRadius(1).margin({ top: 4, bottom: 4 })
+                Row() {}.width(18).height(2).backgroundColor(ThemeManager.getInstance().colors.textPrimary).borderRadius(1)
               }
               .justifyContent(FlexAlign.Center)
             }
             .type(ButtonType.Normal)
-            .backgroundColor(NoteEditStyle.surface)
+            .backgroundColor(ThemeManager.getInstance().colors.surface)
             .width(40)
             .height(40)
             .borderRadius(20)
@@ -458,7 +446,7 @@ struct NoteEdit {
               TextInput({ text: this.title, placeholder: '输入标题' })
                 .fontSize(24)
                 .fontWeight(FontWeight.Bold)
-                .fontColor(NoteEditStyle.textPrimary)
+                .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 .backgroundColor(Color.Transparent)
                 .border({ width: 0 })
                 .onChange((value: string) => {
@@ -469,7 +457,7 @@ struct NoteEdit {
               Text(this.title || '无标题')
                 .fontSize(24)
                 .fontWeight(FontWeight.Bold)
-                .fontColor(NoteEditStyle.textPrimary)
+                .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 .width('100%')
                 .padding({ left: 24, right: 24 })
             }
@@ -480,9 +468,9 @@ struct NoteEdit {
                   ForEach(this.tags, (tag: string, index: number) => {
                     Text(tag)
                       .fontSize(12)
-                      .fontColor(NoteEditStyle.primary)
+                      .fontColor(ThemeManager.getInstance().colors.primary)
                       .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-                      .backgroundColor(NoteEditStyle.primarySoft)
+                      .backgroundColor(ThemeManager.getInstance().colors.primarySoft)
                       .borderRadius(8)
                       .margin({ right: 8, bottom: 4 })
                   }, (tag: string, index: number) => tag)
@@ -490,9 +478,9 @@ struct NoteEdit {
 
                 Button('+')
                   .fontSize(16)
-                  .fontColor(NoteEditStyle.primary)
+                  .fontColor(ThemeManager.getInstance().colors.primary)
                   .type(ButtonType.Normal)
-                  .backgroundColor(NoteEditStyle.primarySoft)
+                  .backgroundColor(ThemeManager.getInstance().colors.primarySoft)
                   .borderRadius(8)
                   .height(28)
                   .padding({ left: 10, right: 10 })
@@ -510,9 +498,9 @@ struct NoteEdit {
                   ForEach(this.tags, (tag: string, index: number) => {
                     Text(tag)
                       .fontSize(12)
-                      .fontColor(NoteEditStyle.primary)
+                      .fontColor(ThemeManager.getInstance().colors.primary)
                       .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-                      .backgroundColor(NoteEditStyle.primarySoft)
+                      .backgroundColor(ThemeManager.getInstance().colors.primarySoft)
                       .borderRadius(8)
                       .margin({ right: 8, bottom: 4 })
                   }, (tag: string, index: number) => tag)
@@ -523,7 +511,7 @@ struct NoteEdit {
               } else {
                 Text('无标签')
                   .fontSize(12)
-                  .fontColor(NoteEditStyle.textTertiary)
+                  .fontColor(ThemeManager.getInstance().colors.textTertiary)
                   .width('100%')
                   .padding({ left: 24 })
                   .margin({ top: 8, bottom: 8 })
@@ -531,7 +519,7 @@ struct NoteEdit {
             }
 
             Divider()
-              .color(NoteEditStyle.border)
+              .color(ThemeManager.getInstance().colors.border)
               .margin({ top: 8, bottom: 16 })
 
             if (this.todoTexts.length > 0) {
@@ -559,7 +547,7 @@ struct NoteEdit {
 
                       Text('×')
                         .fontSize(18)
-                        .fontColor(NoteEditStyle.textTertiary)
+                        .fontColor(ThemeManager.getInstance().colors.textTertiary)
                         .onClick(() => {
                           this.removeTodoItem(index)
                         })
@@ -593,7 +581,7 @@ struct NoteEdit {
             if (!this.isPreview) {
               TextArea({ text: this.content, placeholder: '记录你的想法...' })
                 .fontSize(16)
-                .fontColor(NoteEditStyle.textPrimary)
+                .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 .lineHeight(24)
                 .id('contentInput')
                 .enableKeyboardOnFocus(true)
@@ -608,7 +596,7 @@ struct NoteEdit {
             } else {
               Text(this.content || '')
                 .fontSize(16)
-                .fontColor(NoteEditStyle.textPrimary)
+                .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 .lineHeight(24)
                 .width('100%')
                 .padding({ left: 24, right: 24 })
@@ -627,7 +615,7 @@ struct NoteEdit {
       if (this.images.length > 0) {
         Column() {
           Divider()
-            .color(NoteEditStyle.border)
+            .color(ThemeManager.getInstance().colors.border)
 
           Scroll() {
             Row({ space: 8 }) {
@@ -647,13 +635,13 @@ struct NoteEdit {
                     Button() {
                       Text('×')
                         .fontSize(14)
-                        .fontColor(Color.White)
+                        .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
                         .fontWeight(FontWeight.Bold)
                     }
                     .width(20)
                     .height(20)
                     .type(ButtonType.Circle)
-                    .backgroundColor('rgba(0, 0, 0, 0.5)')
+                    .backgroundColor(ThemeManager.getInstance().colors.overlay)
                     .position({ x: 2, y: 2 })
                     .onClick(() => {
                       this.removeImage(index)
@@ -681,7 +669,7 @@ struct NoteEdit {
 
       if (!this.isPreview) {
         Divider()
-          .color(NoteEditStyle.border)
+          .color(ThemeManager.getInstance().colors.border)
 
         Row() {
 
@@ -692,8 +680,7 @@ struct NoteEdit {
               .renderMode(ImageRenderMode.Original)
           }
           .type(ButtonType.Normal)
-          .backgroundColor(NoteEditStyle.surface)
-          .borderRadius(16)
+          .backgroundColor(Color.Transparent)
           .onClick(() => {
             this.addTodoItem()
           })
@@ -707,8 +694,7 @@ struct NoteEdit {
               .renderMode(ImageRenderMode.Original)
           }
           .type(ButtonType.Normal)
-          .backgroundColor(NoteEditStyle.surface)
-          .borderRadius(16)
+          .backgroundColor(Color.Transparent)
           .onClick(() => {
             this.showAIMenu = !this.showAIMenu
           })
@@ -722,8 +708,7 @@ struct NoteEdit {
               .renderMode(ImageRenderMode.Original)
           }
           .type(ButtonType.Normal)
-          .backgroundColor(NoteEditStyle.surface)
-          .borderRadius(16)
+          .backgroundColor(Color.Transparent)
           .enabled(this.images.length < 9)
           .onClick(() => {
             this.selectImages()
@@ -736,7 +721,7 @@ struct NoteEdit {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(NoteEditStyle.bg)
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .bindSheet($$this.showTagManager, this.buildTagManagerSheet(), {
       height: 400,
@@ -760,7 +745,7 @@ struct NoteEdit {
             Row() {
               Text('删除笔记')
                 .fontSize(16)
-                .fontColor('#B3261E')
+                .fontColor(ThemeManager.getInstance().colors.danger)
                 .layoutWeight(1)
             }
             .width('100%')
@@ -772,9 +757,9 @@ struct NoteEdit {
           }
         }
         .width(180)
-        .backgroundColor($r('sys.color.comp_background_list_card'))
+        .backgroundColor(ThemeManager.getInstance().colors.surface)
         .borderRadius(12)
-        .border({ width: 1, color: NoteEditStyle.border })
+        .border({ width: 1, color: ThemeManager.getInstance().colors.border })
         .margin({ top: 72, right: 16 })
       }
 
@@ -792,7 +777,7 @@ struct NoteEdit {
             Row() {
               Text('自动标签')
                 .fontSize(16)
-                .fontColor(NoteEditStyle.textPrimary)
+                .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 .layoutWeight(1)
             }
             .width('100%')
@@ -803,12 +788,12 @@ struct NoteEdit {
             })
 
             Divider()
-              .color(NoteEditStyle.border)
+              .color(ThemeManager.getInstance().colors.border)
 
             Row() {
               Text('文本分析')
                 .fontSize(16)
-                .fontColor(NoteEditStyle.textPrimary)
+                .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 .layoutWeight(1)
             }
             .width('100%')
@@ -819,12 +804,12 @@ struct NoteEdit {
             })
 
             Divider()
-              .color(NoteEditStyle.border)
+              .color(ThemeManager.getInstance().colors.border)
 
             Row() {
               Text('待办生成')
                 .fontSize(16)
-                .fontColor(NoteEditStyle.textPrimary)
+                .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 .layoutWeight(1)
             }
             .width('100%')
@@ -835,9 +820,9 @@ struct NoteEdit {
             })
           }
           .width(180)
-          .backgroundColor($r('sys.color.comp_background_list_card'))
+          .backgroundColor(ThemeManager.getInstance().colors.surface)
           .borderRadius(12)
-          .border({ width: 1, color: NoteEditStyle.border })
+          .border({ width: 1, color: ThemeManager.getInstance().colors.border })
           .margin({ bottom: 72 })
         }
         .width('100%')
@@ -849,10 +834,10 @@ struct NoteEdit {
         Column() {
           Text(this.toastMessage)
             .fontSize(16)
-            .fontColor(Color.White)
+            .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
         }
         .padding({ left: 24, right: 24, top: 12, bottom: 12 })
-        .backgroundColor('#323135')
+        .backgroundColor(ThemeManager.getInstance().colors.toastBg)
         .borderRadius(4)
         .position({ x: '50%', y: '80%' })
         .translate({ x: '-50%' })
@@ -865,7 +850,7 @@ struct NoteEdit {
           Column() {}
             .width('100%')
             .height('100%')
-            .backgroundColor('rgba(0, 0, 0, 0.5)')
+            .backgroundColor(ThemeManager.getInstance().colors.overlay)
             .onClick(() => {
               this.showTagConfirmation = false
             })
@@ -874,7 +859,7 @@ struct NoteEdit {
             Text('AI 建议的标签')
               .fontSize(20)
               .fontWeight(FontWeight.Bold)
-              .fontColor(NoteEditStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .width('100%')
               .padding({ left: 24, top: 24, bottom: 16 })
 
@@ -882,7 +867,7 @@ struct NoteEdit {
               Column() {
                 Text('AI 正在分析中...')
                   .fontSize(16)
-                  .fontColor(NoteEditStyle.textSecondary)
+                  .fontColor(ThemeManager.getInstance().colors.textSecondary)
               }
               .layoutWeight(1)
               .width('100%')
@@ -894,11 +879,11 @@ struct NoteEdit {
                     Row() {
                       Text(tag)
                         .fontSize(14)
-                        .fontColor(this.selectedTagsToAdd[index] ? '#FFFFFF' : NoteEditStyle.textSecondary)
+                        .fontColor(this.selectedTagsToAdd[index] ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textSecondary)
                     }
                     .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-                    .backgroundColor(this.selectedTagsToAdd[index] ? NoteEditStyle.primary : NoteEditStyle.surface)
-                    .border({ width: 1, color: this.selectedTagsToAdd[index] ? NoteEditStyle.primary : NoteEditStyle.border })
+                    .backgroundColor(this.selectedTagsToAdd[index] ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surface)
+                    .border({ width: 1, color: this.selectedTagsToAdd[index] ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.border })
                     .borderRadius(10)
                     .margin({ right: 8, bottom: 8 })
                     .onClick(() => {
@@ -917,15 +902,15 @@ struct NoteEdit {
                 Button('取消')
                   .type(ButtonType.Normal)
                   .backgroundColor(Color.Transparent)
-                  .fontColor(NoteEditStyle.textTertiary)
+                  .fontColor(ThemeManager.getInstance().colors.textTertiary)
                   .layoutWeight(1)
                   .onClick(() => {
                     this.showTagConfirmation = false
                   })
 
                 Button('添加选中标签')
-                  .backgroundColor(NoteEditStyle.primary)
-                  .fontColor($r('sys.color.comp_background_list_card'))
+                  .backgroundColor(ThemeManager.getInstance().colors.primary)
+                  .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
                   .layoutWeight(1)
                   .onClick(async () => {
                     await this.addSelectedTags()
@@ -938,7 +923,7 @@ struct NoteEdit {
               Column() {
                 Text('没有合适的新标签')
                   .fontSize(14)
-                  .fontColor(NoteEditStyle.textSecondary)
+                  .fontColor(ThemeManager.getInstance().colors.textSecondary)
                   .padding({ top: 20 })
               }
               .layoutWeight(1)
@@ -949,7 +934,7 @@ struct NoteEdit {
                 Button('取消')
                   .type(ButtonType.Normal)
                   .backgroundColor(Color.Transparent)
-                  .fontColor(NoteEditStyle.textTertiary)
+                  .fontColor(ThemeManager.getInstance().colors.textTertiary)
                   .layoutWeight(1)
                   .onClick(() => {
                     this.showTagConfirmation = false
@@ -961,13 +946,13 @@ struct NoteEdit {
               Column() {
                 Text('点击下方按钮，让 AI 为您推荐标签')
                   .fontSize(14)
-                  .fontColor(NoteEditStyle.textSecondary)
+                  .fontColor(ThemeManager.getInstance().colors.textSecondary)
                   .padding({ top: 20 })
                 
                 Button('开始生成标签')
                   .fontSize(14)
-                  .backgroundColor(NoteEditStyle.primary)
-                  .fontColor($r('sys.color.comp_background_list_card'))
+                  .backgroundColor(ThemeManager.getInstance().colors.primary)
+                  .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
                   .width('auto')
                   .height(36)
                   .padding({ left: 32, right: 32 })
@@ -985,7 +970,7 @@ struct NoteEdit {
                 Button('取消')
                   .type(ButtonType.Normal)
                   .backgroundColor(Color.Transparent)
-                  .fontColor(NoteEditStyle.textTertiary)
+                  .fontColor(ThemeManager.getInstance().colors.textTertiary)
                   .layoutWeight(1)
                   .onClick(() => {
                     this.showTagConfirmation = false
@@ -997,7 +982,7 @@ struct NoteEdit {
           }
           .width('100%')
           .height(400)
-          .backgroundColor(NoteEditStyle.bg)
+          .backgroundColor(ThemeManager.getInstance().colors.bg)
           .borderRadius({ topLeft: 16, topRight: 16 })
           
         }
@@ -1011,7 +996,7 @@ struct NoteEdit {
           Column() {}
             .width('100%')
             .height('100%')
-            .backgroundColor('rgba(0, 0, 0, 0.5)')
+            .backgroundColor(ThemeManager.getInstance().colors.overlay)
             .onClick(() => {
               this.showTodoGeneration = false
             })
@@ -1020,7 +1005,7 @@ struct NoteEdit {
             Text('AI 建议的待办项')
               .fontSize(20)
               .fontWeight(FontWeight.Bold)
-              .fontColor(NoteEditStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .width('100%')
               .padding({ left: 24, top: 24, bottom: 16 })
 
@@ -1028,7 +1013,7 @@ struct NoteEdit {
               Column() {
                 Text('AI 正在分析中...')
                   .fontSize(16)
-                  .fontColor(NoteEditStyle.textSecondary)
+                  .fontColor(ThemeManager.getInstance().colors.textSecondary)
               }
               .layoutWeight(1)
               .width('100%')
@@ -1049,7 +1034,7 @@ struct NoteEdit {
 
                       Text(todo)
                         .fontSize(14)
-                        .fontColor(NoteEditStyle.textPrimary)
+                        .fontColor(ThemeManager.getInstance().colors.textPrimary)
                         .layoutWeight(1)
                         .padding({ left: 12 })
                     }
@@ -1066,15 +1051,15 @@ struct NoteEdit {
                 Button('取消')
                   .type(ButtonType.Normal)
                   .backgroundColor(Color.Transparent)
-                  .fontColor(NoteEditStyle.textTertiary)
+                  .fontColor(ThemeManager.getInstance().colors.textTertiary)
                   .layoutWeight(1)
                   .onClick(() => {
                     this.showTodoGeneration = false
                   })
 
                 Button('添加选中待办')
-                  .backgroundColor(NoteEditStyle.primary)
-                  .fontColor($r('sys.color.comp_background_list_card'))
+                  .backgroundColor(ThemeManager.getInstance().colors.primary)
+                  .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
                   .layoutWeight(1)
                   .onClick(async () => {
                     await this.addSelectedTodos()
@@ -1087,7 +1072,7 @@ struct NoteEdit {
               Column() {
                 Text('没有合适的新待办项')
                   .fontSize(14)
-                  .fontColor(NoteEditStyle.textSecondary)
+                  .fontColor(ThemeManager.getInstance().colors.textSecondary)
                   .padding({ top: 20 })
               }
               .layoutWeight(1)
@@ -1098,7 +1083,7 @@ struct NoteEdit {
                 Button('取消')
                   .type(ButtonType.Normal)
                   .backgroundColor(Color.Transparent)
-                  .fontColor(NoteEditStyle.textTertiary)
+                  .fontColor(ThemeManager.getInstance().colors.textTertiary)
                   .layoutWeight(1)
                   .onClick(() => {
                     this.showTodoGeneration = false
@@ -1110,13 +1095,13 @@ struct NoteEdit {
               Column() {
                 Text('点击下方按钮，让 AI 为您生成待办项')
                   .fontSize(14)
-                  .fontColor(NoteEditStyle.textSecondary)
+                  .fontColor(ThemeManager.getInstance().colors.textSecondary)
                   .padding({ top: 20 })
                 
                 Button('开始生成待办')
                   .fontSize(14)
-                  .backgroundColor(NoteEditStyle.primary)
-                  .fontColor($r('sys.color.comp_background_list_card'))
+                  .backgroundColor(ThemeManager.getInstance().colors.primary)
+                  .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
                   .width('auto')
                   .height(36)
                   .padding({ left: 32, right: 32 })
@@ -1134,7 +1119,7 @@ struct NoteEdit {
                 Button('取消')
                   .type(ButtonType.Normal)
                   .backgroundColor(Color.Transparent)
-                  .fontColor(NoteEditStyle.textTertiary)
+                  .fontColor(ThemeManager.getInstance().colors.textTertiary)
                   .layoutWeight(1)
                   .onClick(() => {
                     this.showTodoGeneration = false
@@ -1146,7 +1131,7 @@ struct NoteEdit {
           }
           .width('100%')
           .height(400)
-          .backgroundColor(NoteEditStyle.bg)
+          .backgroundColor(ThemeManager.getInstance().colors.bg)
           .borderRadius({ topLeft: 16, topRight: 16 })
         }
         .width('100%')
@@ -1159,7 +1144,7 @@ struct NoteEdit {
           Column()
             .width('100%')
             .height('100%')
-            .backgroundColor('rgba(0, 0, 0, 0.92)')
+            .backgroundColor(ThemeManager.getInstance().colors.overlayStrong)
             .onClick(() => {
               this.showImageViewer = false
             })
@@ -1189,7 +1174,7 @@ struct NoteEdit {
       Text('选择标签')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor(NoteEditStyle.textPrimary)
+        .fontColor(ThemeManager.getInstance().colors.textPrimary)
         .width('100%')
         .padding({ left: 24, top: 24, bottom: 16 })
 
@@ -1200,11 +1185,11 @@ struct NoteEdit {
               Row() {
                 Text(tag)
                   .fontSize(14)
-                  .fontColor(this.tags.includes(tag) ? '#FFFFFF' : NoteEditStyle.textSecondary)
+                  .fontColor(this.tags.includes(tag) ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textSecondary)
               }
               .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-              .backgroundColor(this.tags.includes(tag) ? NoteEditStyle.primary : NoteEditStyle.surface)
-              .border({ width: 1, color: this.tags.includes(tag) ? NoteEditStyle.primary : NoteEditStyle.border })
+              .backgroundColor(this.tags.includes(tag) ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surface)
+              .border({ width: 1, color: this.tags.includes(tag) ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.border })
               .borderRadius(10)
               .margin({ right: 8, bottom: 8 })
               .onClick(() => {
@@ -1232,7 +1217,7 @@ struct NoteEdit {
                 Row() {
                   Text(`${this.newTagName.trim().length}/20`)
                     .fontSize(12)
-                    .fontColor(this.newTagName.trim().length > 20 ? NoteEditStyle.danger : NoteEditStyle.textTertiary)
+                    .fontColor(this.newTagName.trim().length > 20 ? ThemeManager.getInstance().colors.danger : ThemeManager.getInstance().colors.textTertiary)
                 }
                 .width('100%')
                 .justifyContent(FlexAlign.End)
@@ -1240,8 +1225,8 @@ struct NoteEdit {
               .layoutWeight(1)
               Button('添加')
                 .fontSize(14)
-                .fontColor($r('sys.color.comp_background_list_card'))
-                .backgroundColor(NoteEditStyle.primary)
+                .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
+                .backgroundColor(ThemeManager.getInstance().colors.primary)
                 .height(40)
                 .margin({ left: 8 })
                 .onClick(async () => {
@@ -1255,7 +1240,7 @@ struct NoteEdit {
             Button() {
               Text('+ 自定义标签')
                 .fontSize(14)
-                .fontColor(NoteEditStyle.primary)
+                .fontColor(ThemeManager.getInstance().colors.primary)
             }
             .type(ButtonType.Normal)
             .backgroundColor(Color.Transparent)
@@ -1275,7 +1260,7 @@ struct NoteEdit {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(NoteEditStyle.bg)
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
   }
 
   generateAutoTags() {
@@ -1345,7 +1330,7 @@ struct NoteEdit {
       Text('文本分析')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor(NoteEditStyle.textPrimary)
+        .fontColor(ThemeManager.getInstance().colors.textPrimary)
         .width('100%')
         .padding({ left: 24, top: 24, bottom: 16 })
 
@@ -1354,9 +1339,9 @@ struct NoteEdit {
         Button('总结')
           .type(ButtonType.Normal)
           .fontSize(14)
-          .backgroundColor(this.analysisMode === 'summarize' ? NoteEditStyle.primary : NoteEditStyle.surface)
-          .fontColor(this.analysisMode === 'summarize' ? '#FFFFFF' : NoteEditStyle.textSecondary)
-          .border({ width: 1, color: this.analysisMode === 'summarize' ? NoteEditStyle.primary : NoteEditStyle.border })
+          .backgroundColor(this.analysisMode === 'summarize' ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surface)
+          .fontColor(this.analysisMode === 'summarize' ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textSecondary)
+          .border({ width: 1, color: this.analysisMode === 'summarize' ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.border })
           .borderRadius(10)
           .layoutWeight(1)
           .onClick(() => {
@@ -1366,9 +1351,9 @@ struct NoteEdit {
         Button('润色')
           .type(ButtonType.Normal)
           .fontSize(14)
-          .backgroundColor(this.analysisMode === 'polish' ? NoteEditStyle.primary : NoteEditStyle.surface)
-          .fontColor(this.analysisMode === 'polish' ? '#FFFFFF' : NoteEditStyle.textSecondary)
-          .border({ width: 1, color: this.analysisMode === 'polish' ? NoteEditStyle.primary : NoteEditStyle.border })
+          .backgroundColor(this.analysisMode === 'polish' ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surface)
+          .fontColor(this.analysisMode === 'polish' ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textSecondary)
+          .border({ width: 1, color: this.analysisMode === 'polish' ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.border })
           .borderRadius(10)
           .layoutWeight(1)
           .margin({ left: 12 })
@@ -1379,9 +1364,9 @@ struct NoteEdit {
         Button('扩写')
           .type(ButtonType.Normal)
           .fontSize(14)
-          .backgroundColor(this.analysisMode === 'expand' ? NoteEditStyle.primary : NoteEditStyle.surface)
-          .fontColor(this.analysisMode === 'expand' ? '#FFFFFF' : NoteEditStyle.textSecondary)
-          .border({ width: 1, color: this.analysisMode === 'expand' ? NoteEditStyle.primary : NoteEditStyle.border })
+          .backgroundColor(this.analysisMode === 'expand' ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surface)
+          .fontColor(this.analysisMode === 'expand' ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textSecondary)
+          .border({ width: 1, color: this.analysisMode === 'expand' ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.border })
           .borderRadius(10)
           .layoutWeight(1)
           .margin({ left: 12 })
@@ -1396,7 +1381,7 @@ struct NoteEdit {
       Column() {
         Text('输入要分析的文本')
           .fontSize(14)
-          .fontColor(NoteEditStyle.textSecondary)
+          .fontColor(ThemeManager.getInstance().colors.textSecondary)
           .width('100%')
           .margin({ bottom: 8 })
 
@@ -1404,7 +1389,7 @@ struct NoteEdit {
           .fontSize(14)
           .width('100%')
           .constraintSize({ minHeight: 120, maxHeight: 120 })
-          .backgroundColor(NoteEditStyle.surfaceSoft)
+          .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
           .borderRadius(12)
           .padding(12)
           .onChange((value: string) => {
@@ -1415,7 +1400,7 @@ struct NoteEdit {
           Button('使用当前笔记内容')
             .type(ButtonType.Normal)
             .fontSize(12)
-            .fontColor(NoteEditStyle.primary)
+            .fontColor(ThemeManager.getInstance().colors.primary)
             .backgroundColor(Color.Transparent)
             .width('100%')
             .margin({ top: 8 })
@@ -1433,7 +1418,7 @@ struct NoteEdit {
         Column() {
           Text('润色要求（可选）')
             .fontSize(14)
-            .fontColor(NoteEditStyle.textSecondary)
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
             .width('100%')
             .margin({ bottom: 8 })
 
@@ -1441,7 +1426,7 @@ struct NoteEdit {
             .fontSize(14)
             .width('100%')
             .constraintSize({ minHeight: 80, maxHeight: 80 })
-            .backgroundColor(NoteEditStyle.surfaceSoft)
+            .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
             .borderRadius(12)
             .padding(12)
             .onChange((value: string) => {
@@ -1457,7 +1442,7 @@ struct NoteEdit {
         Column() {
           Text('扩写要求（可选）')
             .fontSize(14)
-            .fontColor(NoteEditStyle.textSecondary)
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
             .width('100%')
             .margin({ bottom: 8 })
 
@@ -1465,7 +1450,7 @@ struct NoteEdit {
             .fontSize(14)
             .width('100%')
             .constraintSize({ minHeight: 80, maxHeight: 80 })
-            .backgroundColor(NoteEditStyle.surfaceSoft)
+            .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
             .borderRadius(12)
             .padding(12)
             .onChange((value: string) => {
@@ -1479,8 +1464,8 @@ struct NoteEdit {
       // 分析按钮（减小尺寸）
       Button(this.isAnalyzing ? '分析中...' : '开始分析')
         .fontSize(14)
-        .backgroundColor(NoteEditStyle.primary)
-        .fontColor($r('sys.color.comp_background_list_card'))
+        .backgroundColor(ThemeManager.getInstance().colors.primary)
+        .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
         .width('auto')
         .height(36)
         .padding({ left: 32, right: 32 })
@@ -1497,14 +1482,14 @@ struct NoteEdit {
           Row() {
             Text('分析结果')
               .fontSize(14)
-              .fontColor(NoteEditStyle.textSecondary)
+              .fontColor(ThemeManager.getInstance().colors.textSecondary)
               .layoutWeight(1)
 
             if (this.analysisResult.trim() !== '') {
               Button('复制')
                 .type(ButtonType.Normal)
                 .fontSize(12)
-                .fontColor(NoteEditStyle.primary)
+                .fontColor(ThemeManager.getInstance().colors.primary)
                 .backgroundColor(Color.Transparent)
                 .onClick(() => {
                   // 只执行复制操作，不进行其他页面操作
@@ -1518,13 +1503,13 @@ struct NoteEdit {
           Scroll() {
             Text(this.isAnalyzing && this.analysisResult.trim() === '' ? '正在生成...' : this.analysisResult)
               .fontSize(14)
-              .fontColor(NoteEditStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .width('100%')
               .padding(12)
           }
           .width('100%')
           .constraintSize({ maxHeight: 200 })
-          .backgroundColor(NoteEditStyle.surfaceSoft)
+          .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
           .borderRadius(12)
         }
         .width('100%')
@@ -1533,7 +1518,7 @@ struct NoteEdit {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(NoteEditStyle.bg)
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
   }
 
   async startAnalysis() {

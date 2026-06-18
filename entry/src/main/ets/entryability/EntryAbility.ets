@@ -3,6 +3,8 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { notificationManager } from '@kit.NotificationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
+import { DataService } from '../services/DataService';
+import { ThemeManager } from '../theme/Theme';
 
 const DOMAIN = 0x0000;
 
@@ -14,6 +16,12 @@ export default class EntryAbility extends UIAbility {
       hilog.error(DOMAIN, 'testTag', 'Failed to set colorMode. Cause: %{public}s', JSON.stringify(err));
     }
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
+
+    // 尽早初始化 DataService 并恢复主题，避免首屏闪烁
+    DataService.getInstance().init(this.context).then(async () => {
+      const theme = await DataService.getInstance().getTheme();
+      ThemeManager.getInstance().applyTheme(theme);
+    });
   }
 
   onDestroy(): void {

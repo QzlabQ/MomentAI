@@ -1,21 +1,7 @@
 import { Note, Todo, TodoStatus, RepeatType } from '../models/Note'
 import { DataService } from '../services/DataService'
 import { DateTimeFormatter } from '../utils/DateTimeFormatter'
-
-class AppStyle {
-  static readonly bg: string = '#F6F7FB'
-  static readonly surface: string = '#FFFFFF'
-  static readonly surfaceSoft: string = '#EEF2F7'
-  static readonly primary: string = '#4267D6'
-  static readonly primarySoft: string = '#EAF0FF'
-  static readonly textPrimary: string = '#182033'
-  static readonly textSecondary: string = '#5E6677'
-  static readonly textTertiary: string = '#8A93A3'
-  static readonly border: string = '#E3E7EF'
-  static readonly danger: string = '#C2413B'
-  static readonly success: string = '#2E7D59'
-  static readonly warning: string = '#B7791F'
-}
+import { ThemeManager } from '../theme/Theme'
 
 @Entry
 @ComponentV2
@@ -191,7 +177,7 @@ struct Index {
         .animationDuration(300)
 
         Divider()
-          .color(AppStyle.border)
+          .color(ThemeManager.getInstance().colors.border)
           .strokeWidth(1)
 
         Row() {
@@ -200,7 +186,7 @@ struct Index {
         }
         .width('100%')
         .height(64)
-        .backgroundColor(AppStyle.surface)
+        .backgroundColor(ThemeManager.getInstance().colors.surface)
         .borderRadius({ topLeft: 12, topRight: 12 })
         
       }
@@ -218,7 +204,7 @@ struct Index {
         .width(56)
         .height(56)
         .type(ButtonType.Circle)
-        .backgroundColor(this.selectedNoteIds.length > 0 ? AppStyle.danger : AppStyle.border)
+        .backgroundColor(this.selectedNoteIds.length > 0 ? ThemeManager.getInstance().colors.danger : ThemeManager.getInstance().colors.border)
         
         .margin({ right: 24, bottom: 112 })
         .enabled(this.selectedNoteIds.length > 0)
@@ -271,7 +257,7 @@ struct Index {
         .width(56)
         .height(56)
         .type(ButtonType.Circle)
-        .backgroundColor(AppStyle.primary)
+        .backgroundColor(ThemeManager.getInstance().colors.primary)
         
         .margin({ right: 24, bottom: 112 })
         .transition(TransitionEffect.scale({ x: 0, y: 0 }).combine(
@@ -289,7 +275,7 @@ struct Index {
 
   @Builder
   TabBarBuilder(index: number, title: string, icon: Resource) {
-    Column() {
+    Column({ space: 4 }) {
       Image(icon)
         .width(24)
         .height(24)
@@ -297,7 +283,7 @@ struct Index {
 
       Text(title)
         .fontSize(13)
-        .fontColor(this.currentIndex === index ? AppStyle.primary : AppStyle.textTertiary)
+        .fontColor(this.currentIndex === index ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.textTertiary)
         .fontWeight(this.currentIndex === index ? FontWeight.Medium : FontWeight.Normal)
         .animation({ duration: 200, curve: Curve.EaseInOut })
     }
@@ -420,7 +406,7 @@ struct NotesPage {
             Button() {
               Text('取消')
                 .fontSize(16)
-                .fontColor(AppStyle.primary)
+                .fontColor(ThemeManager.getInstance().colors.primary)
             }
             .type(ButtonType.Normal)
             .backgroundColor(Color.Transparent)
@@ -431,14 +417,14 @@ struct NotesPage {
             Text(`已选 ${this.selectedNoteIds.length} 项`)
               .fontSize(18)
               .fontWeight(FontWeight.Medium)
-              .fontColor(AppStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .layoutWeight(1)
               .textAlign(TextAlign.Center)
 
             Button() {
               Text('全选')
                 .fontSize(16)
-                .fontColor(AppStyle.primary)
+                .fontColor(ThemeManager.getInstance().colors.primary)
             }
             .type(ButtonType.Normal)
             .backgroundColor(Color.Transparent)
@@ -449,7 +435,7 @@ struct NotesPage {
             Text('笔记')
               .fontSize(30)
               .fontWeight(FontWeight.Bold)
-              .fontColor(AppStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .layoutWeight(1)
 
             Row() {
@@ -459,7 +445,7 @@ struct NotesPage {
                   .height(24)
               }
               .type(ButtonType.Circle)
-              .backgroundColor(AppStyle.surface)
+              .backgroundColor(ThemeManager.getInstance().colors.surface)
               .width(40)
               .height(40)
               .margin({ right: 12 })
@@ -475,14 +461,14 @@ struct NotesPage {
 
               Button() {
                 Column() {
-                  Row() {}.width(18).height(2).backgroundColor(AppStyle.textPrimary).borderRadius(1)
-                  Row() {}.width(18).height(2).backgroundColor(AppStyle.textPrimary).borderRadius(1).margin({ top: 4, bottom: 4 })
-                  Row() {}.width(18).height(2).backgroundColor(AppStyle.textPrimary).borderRadius(1)
+                  Row() {}.width(18).height(2).backgroundColor(ThemeManager.getInstance().colors.textPrimary).borderRadius(1)
+                  Row() {}.width(18).height(2).backgroundColor(ThemeManager.getInstance().colors.textPrimary).borderRadius(1).margin({ top: 4, bottom: 4 })
+                  Row() {}.width(18).height(2).backgroundColor(ThemeManager.getInstance().colors.textPrimary).borderRadius(1)
                 }
                 .justifyContent(FlexAlign.Center)
               }
               .type(ButtonType.Normal)
-              .backgroundColor(AppStyle.surface)
+              .backgroundColor(ThemeManager.getInstance().colors.surface)
               .width(40)
               .height(40)
               .borderRadius(20)
@@ -503,15 +489,15 @@ struct NotesPage {
               Image($r('app.media.label_setting'))
                 .width(16)
                 .height(16)
-                .fillColor(AppStyle.primary)
+                .fillColor(ThemeManager.getInstance().colors.primary)
               Text('标签管理')
                 .fontSize(14)
-                .fontColor(AppStyle.primary)
+                .fontColor(ThemeManager.getInstance().colors.primary)
                 .margin({ left: 6 })
             }
           }
           .type(ButtonType.Normal)
-          .backgroundColor(AppStyle.primarySoft)
+          .backgroundColor(ThemeManager.getInstance().colors.primarySoft)
           .borderRadius(10)
           .height(36)
           .padding({ left: 14, right: 14 })
@@ -529,12 +515,12 @@ struct NotesPage {
           Row() {
             Text('全部')
               .fontSize(14)
-              .fontColor(this.selectedTags.length === 0 ? '#FFFFFF' : AppStyle.textSecondary)
+              .fontColor(this.selectedTags.length === 0 ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textSecondary)
           }
           .height(36)
           .padding({ left: 16, right: 16 })
-          .backgroundColor(this.selectedTags.length === 0 ? AppStyle.primary : AppStyle.surface)
-          .border({ width: 1, color: this.selectedTags.length === 0 ? AppStyle.primary : AppStyle.border })
+          .backgroundColor(this.selectedTags.length === 0 ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surface)
+          .border({ width: 1, color: this.selectedTags.length === 0 ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.border })
           .borderRadius(10)
           .margin({ right: 8 })
           .scale({ x: this.pressedTag === '__all__' ? 0.95 : 1, y: this.pressedTag === '__all__' ? 0.95 : 1 })
@@ -555,17 +541,17 @@ struct NotesPage {
               Image($r('app.media.filter'))
                 .width(16)
                 .height(16)
-                .fillColor(this.selectedTags.length > 0 ? '#FFFFFF' : AppStyle.primary)
+                .fillColor(this.selectedTags.length > 0 ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.primary)
               if (this.selectedTags.length > 0) {
                 Text(this.selectedTags.length.toString())
                   .fontSize(12)
-                  .fontColor('#FFFFFF')
+                  .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
                   .margin({ left: 4 })
               }
             }
           }
           .type(ButtonType.Normal)
-          .backgroundColor(this.selectedTags.length > 0 ? AppStyle.primary : AppStyle.primarySoft)
+          .backgroundColor(this.selectedTags.length > 0 ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.primarySoft)
           .borderRadius(10)
           .height(36)
           .padding({ left: 14, right: 14 })
@@ -586,7 +572,7 @@ struct NotesPage {
             LoadingProgress()
               .width(40)
               .height(40)
-              .color(AppStyle.primary)
+              .color(ThemeManager.getInstance().colors.primary)
           }
           .layoutWeight(1)
           .width('100%')
@@ -599,11 +585,11 @@ struct NotesPage {
                 .margin({ bottom: 16 })
               Text(this.selectedTags.length > 0 ? '该标签组合下没有笔记' : '开始记录你的想法')
                 .fontSize(16)
-                .fontColor(AppStyle.textSecondary)
+                .fontColor(ThemeManager.getInstance().colors.textSecondary)
                 .margin({ bottom: 4 })
               Text(this.selectedTags.length > 0 ? '请选择其他标签组合或创建新笔记' : '点击右下角按钮创建第一篇笔记')
                 .fontSize(14)
-                .fontColor(AppStyle.textTertiary)
+                .fontColor(ThemeManager.getInstance().colors.textTertiary)
             }
             .width('100%')
             .justifyContent(FlexAlign.Center)
@@ -623,17 +609,17 @@ struct NotesPage {
                             Circle()
                               .width(24)
                               .height(24)
-                              .fill(AppStyle.primary)
+                              .fill(ThemeManager.getInstance().colors.primary)
                             Text('✓')
                               .fontSize(14)
-                              .fontColor('#FFFFFF')
+                              .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
                               .fontWeight(FontWeight.Bold)
                           } else {
                             Circle()
                               .width(24)
                               .height(24)
                               .fill(Color.Transparent)
-                              .stroke(AppStyle.textTertiary)
+                              .stroke(ThemeManager.getInstance().colors.textTertiary)
                               .strokeWidth(2)
                           }
                         }
@@ -650,7 +636,7 @@ struct NotesPage {
                           Text(note.title || note.content.split('\n')[0] || '')
                             .fontSize(18)
                             .fontWeight(FontWeight.Medium)
-                            .fontColor(AppStyle.textPrimary)
+                            .fontColor(ThemeManager.getInstance().colors.textPrimary)
                             .width('100%')
                             .maxLines(1)
                             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -667,9 +653,9 @@ struct NotesPage {
                       ForEach(note.tags.slice(0, 3), (tag: string) => {
                         Text(tag)
                           .fontSize(12)
-                          .fontColor(AppStyle.primary)
+                          .fontColor(ThemeManager.getInstance().colors.primary)
                           .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-                          .backgroundColor(AppStyle.primarySoft)
+                          .backgroundColor(ThemeManager.getInstance().colors.primarySoft)
                           .borderRadius(8)
                           .margin({ right: 6, top: 10 })
                       }, (tag: string) => tag)
@@ -679,7 +665,7 @@ struct NotesPage {
 
                           Text(this.formatDate(this.sortBy === 'createdAt' ? note.createdAt : note.updatedAt))
                             .fontSize(12)
-                            .fontColor(AppStyle.textTertiary)
+                            .fontColor(ThemeManager.getInstance().colors.textTertiary)
                             .width('100%')
                             .margin({ top: 8 })
                         }
@@ -701,8 +687,8 @@ struct NotesPage {
                     }
                     .width('100%')
                     .padding({ left: 16, right: 16, top: 16, bottom: 16 })
-                    .backgroundColor(this.longPressNoteId === note.id ? AppStyle.surfaceSoft : AppStyle.surface)
-                    .border({ width: this.selectedNoteIds.includes(note.id) ? 2 : 1, color: this.selectedNoteIds.includes(note.id) ? AppStyle.primary : AppStyle.border })
+                    .backgroundColor(this.longPressNoteId === note.id ? ThemeManager.getInstance().colors.surfaceSoft : ThemeManager.getInstance().colors.surface)
+                    .border({ width: this.selectedNoteIds.includes(note.id) ? 2 : 1, color: this.selectedNoteIds.includes(note.id) ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.border })
                     .borderRadius(14)
                     .margin({ bottom: 10 })
                     .animation({
@@ -742,7 +728,7 @@ struct NotesPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(AppStyle.bg)
+      .backgroundColor(ThemeManager.getInstance().colors.bg)
 
       if (this.showMenu && !this.isEditMode) {
         Column() {}
@@ -757,7 +743,7 @@ struct NotesPage {
           Row() {
             Text('编辑')
               .fontSize(16)
-              .fontColor(AppStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .layoutWeight(1)
           }
           .width('100%')
@@ -767,19 +753,19 @@ struct NotesPage {
           })
 
           Divider()
-            .color(AppStyle.border)
+            .color(ThemeManager.getInstance().colors.border)
 
           Row() {
             Text('按创建时间排序')
               .fontSize(16)
-              .fontColor(AppStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .layoutWeight(1)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
             if (this.sortBy === 'createdAt') {
               Text('✓')
                 .fontSize(16)
-                .fontColor(AppStyle.primary)
+                .fontColor(ThemeManager.getInstance().colors.primary)
                 .fontWeight(FontWeight.Bold)
             }
           }
@@ -793,14 +779,14 @@ struct NotesPage {
           Row() {
             Text('按修改时间排序')
               .fontSize(16)
-              .fontColor(AppStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .layoutWeight(1)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
             if (this.sortBy === 'updatedAt') {
               Text('✓')
                 .fontSize(16)
-                .fontColor(AppStyle.primary)
+                .fontColor(ThemeManager.getInstance().colors.primary)
                 .fontWeight(FontWeight.Bold)
             }
           }
@@ -812,12 +798,12 @@ struct NotesPage {
           })
 
           Divider()
-            .color(AppStyle.border)
+            .color(ThemeManager.getInstance().colors.border)
 
           Row() {
             Text('回收站')
               .fontSize(16)
-              .fontColor(AppStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .layoutWeight(1)
           }
           .width('100%')
@@ -828,12 +814,12 @@ struct NotesPage {
           })
 
           Divider()
-            .color(AppStyle.border)
+            .color(ThemeManager.getInstance().colors.border)
 
           Row() {
             Text('设置')
               .fontSize(16)
-              .fontColor(AppStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .layoutWeight(1)
           }
           .width('100%')
@@ -850,9 +836,9 @@ struct NotesPage {
           })
         }
         .width(196)
-        .backgroundColor(AppStyle.surface)
+        .backgroundColor(ThemeManager.getInstance().colors.surface)
         .borderRadius(14)
-        .border({ width: 1, color: AppStyle.border })
+        .border({ width: 1, color: ThemeManager.getInstance().colors.border })
         .margin({ top: 96, right: 20 })
       }
 
@@ -861,7 +847,7 @@ struct NotesPage {
           Column() {}
             .width('100%')
             .height('100%')
-            .backgroundColor('rgba(0, 0, 0, 0.5)')
+            .backgroundColor(ThemeManager.getInstance().colors.overlay)
             .onClick(() => {
               this.showTagFilter = false
             })
@@ -871,13 +857,13 @@ struct NotesPage {
               Text('选择标签')
                 .fontSize(18)
                 .fontWeight(FontWeight.Bold)
-                .fontColor(AppStyle.textPrimary)
+                .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 .layoutWeight(1)
 
               Button('确定')
                 .type(ButtonType.Normal)
                 .backgroundColor(Color.Transparent)
-                .fontColor(AppStyle.primary)
+                .fontColor(ThemeManager.getInstance().colors.primary)
                 .fontSize(16)
                 .onClick(() => {
                   this.showTagFilter = false
@@ -893,12 +879,12 @@ struct NotesPage {
                     Row() {
                       Text(tag)
                         .fontSize(14)
-                        .fontColor(this.selectedTags.includes(tag) ? '#FFFFFF' : AppStyle.textSecondary)
+                        .fontColor(this.selectedTags.includes(tag) ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textSecondary)
                     }
                     .height(36)
                     .padding({ left: 16, right: 16 })
-                    .backgroundColor(this.selectedTags.includes(tag) ? AppStyle.primary : AppStyle.surface)
-                    .border({ width: 1, color: this.selectedTags.includes(tag) ? AppStyle.primary : AppStyle.border })
+                    .backgroundColor(this.selectedTags.includes(tag) ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surface)
+                    .border({ width: 1, color: this.selectedTags.includes(tag) ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.border })
                     .borderRadius(10)
                     .margin({ right: 8, bottom: 8 })
                     .onClick(() => {
@@ -915,7 +901,7 @@ struct NotesPage {
                 } else {
                   Text('暂无标签')
                     .fontSize(14)
-                    .fontColor(AppStyle.textTertiary)
+                    .fontColor(ThemeManager.getInstance().colors.textTertiary)
                 }
               }
               .width('100%')
@@ -925,7 +911,7 @@ struct NotesPage {
             .constraintSize({ maxHeight: 300 })
           }
           .width('100%')
-          .backgroundColor(AppStyle.bg)
+          .backgroundColor(ThemeManager.getInstance().colors.bg)
           .borderRadius({ topLeft: 20, topRight: 20 })
         }
         .width('100%')
@@ -952,7 +938,7 @@ struct NoteContent {
     if (this.getFilteredContent() !== '') {
       Text(this.getFilteredContent())
         .fontSize(14)
-        .fontColor(AppStyle.textSecondary)
+        .fontColor(ThemeManager.getInstance().colors.textSecondary)
         .width('100%')
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -970,7 +956,6 @@ struct TodoPage {
   @Event onShowDeleteConfirmChange: (show: boolean) => void
   @Event onTodoToDeleteChange: (todo: Todo | null) => void
   @Event onOpenTrash: () => void
-  @Local todoView: 'normal' | 'repeat' = 'normal'
   @Local showMenu: boolean = false
   @Local completingTodoId: string = ''
   @Local disappearingTodoId: string = ''
@@ -1011,13 +996,42 @@ struct TodoPage {
     return this.getPendingTodos().filter((todo: Todo) => this.isRepeatingTodo(todo))
   }
 
-  getVisibleRepeatTodos(): Todo[] {
-    const repeatTodos = this.getRepeatTodos()
-    return repeatTodos.filter((todo: Todo) => this.getTodoDateKey(todo) === this.getActiveSelectedDateKey())
+  getTodosOnDate(dateKey: string): Todo[] {
+    return this.getPendingTodos().filter((todo: Todo) =>
+      todo.dueDate && this.getTodoDateKey(todo) === dateKey
+    )
   }
 
-  getTodoViewCount(targetView: 'normal' | 'repeat'): number {
-    return targetView === 'normal' ? this.getNormalTodos().length : this.getRepeatTodos().length
+  getVisibleTodos(): Todo[] {
+    return this.getTodosOnDate(this.getActiveSelectedDateKey())
+  }
+
+  getRepeatTodosOnDate(date: Date): Todo[] {
+    const dateKey = this.getDateKey(date)
+    return this.getRepeatTodos().filter((todo: Todo) =>
+      todo.dueDate && this.getTodoDateKey(todo) === dateKey
+    )
+  }
+
+  hasTodoOnDate(date: Date): boolean {
+    const dateKey = this.getDateKey(date)
+    return this.getPendingTodos().some((todo: Todo) =>
+      todo.dueDate && this.getTodoDateKey(todo) === dateKey
+    )
+  }
+
+  hasNormalTodoOnDate(date: Date): boolean {
+    const dateKey = this.getDateKey(date)
+    return this.getNormalTodos().some((todo: Todo) =>
+      todo.dueDate && this.getTodoDateKey(todo) === dateKey
+    )
+  }
+
+  hasRepeatTodoOnDate(date: Date): boolean {
+    const dateKey = this.getDateKey(date)
+    return this.getRepeatTodos().some((todo: Todo) =>
+      todo.dueDate && this.getTodoDateKey(todo) === dateKey
+    )
   }
 
   getDaysInMonth(year: number, month: number): number {
@@ -1235,15 +1249,15 @@ struct TodoPage {
   getStatusColor(status: string): string {
     switch (status) {
       case 'completed':
-        return AppStyle.success
+        return ThemeManager.getInstance().colors.success
       default:
-        return AppStyle.textSecondary
+        return ThemeManager.getInstance().colors.textSecondary
     }
   }
 
   getDueDateColor(timestamp?: number): string {
     if (!timestamp) {
-      return AppStyle.textTertiary
+      return ThemeManager.getInstance().colors.textTertiary
     }
     const date = new Date(timestamp)
     const now = new Date()
@@ -1251,11 +1265,11 @@ struct TodoPage {
     const day = 24 * 60 * 60 * 1000
 
     if (diff < 0) {
-      return '#D32F2F'
+      return ThemeManager.getInstance().colors.dueOverdue
     } else if (diff < 3 * day) {
-      return '#F57F17'
+      return ThemeManager.getInstance().colors.dueSoon
     } else {
-      return '#0288D1'
+      return ThemeManager.getInstance().colors.dueFuture
     }
   }
 
@@ -1269,11 +1283,11 @@ struct TodoPage {
     const day = 24 * 60 * 60 * 1000
 
     if (diff < 0) {
-      return '#FFEBEE'
+      return ThemeManager.getInstance().colors.dueOverdueSoft
     } else if (diff < 3 * day) {
-      return '#FFF8E1'
+      return ThemeManager.getInstance().colors.dueSoonSoft
     } else {
-      return '#E1F5FE'
+      return ThemeManager.getInstance().colors.dueFutureSoft
     }
   }
 
@@ -1298,19 +1312,6 @@ struct TodoPage {
       return ''
     }
     return this.getDateKey(new Date(todo.dueDate))
-  }
-
-  getSelectedRepeatTodos(): Todo[] {
-    return this.getVisibleRepeatTodos()
-  }
-
-  getRepeatTodosOnDate(date: Date): Todo[] {
-    const dateKey = this.getDateKey(date)
-    return this.getRepeatTodos().filter((todo: Todo) => this.getTodoDateKey(todo) === dateKey)
-  }
-
-  hasRepeatTodoOnDate(date: Date): boolean {
-    return this.getRepeatTodosOnDate(date).length > 0
   }
 
   isSelectedDate(date: Date): boolean {
@@ -1415,12 +1416,12 @@ struct TodoPage {
         Circle()
           .width(24)
           .height(24)
-          .fill(AppStyle.success)
+          .fill(ThemeManager.getInstance().colors.success)
 
         Polyline({ width: 14, height: 10 })
           .points([[1.5, 5.2], [5.5, 8.8], [12.8, 1.4]])
           .fillOpacity(0)
-          .stroke(Color.White)
+          .stroke(ThemeManager.getInstance().colors.textOnPrimary)
           .strokeWidth(2.6)
           .strokeLineCap(LineCapStyle.Round)
           .strokeLineJoin(LineJoinStyle.Round)
@@ -1442,7 +1443,7 @@ struct TodoPage {
         .width(24)
         .height(24)
         .fill(Color.Transparent)
-        .stroke(AppStyle.textTertiary)
+        .stroke(ThemeManager.getInstance().colors.textTertiary)
         .strokeWidth(2)
         .onClick(() => {
           this.toggleTodoComplete(todo)
@@ -1466,51 +1467,20 @@ struct TodoPage {
   }
 
   @Builder
-  TodoSegmentButton(targetView: 'normal' | 'repeat', title: string) {
-    Row() {
-      Text(title)
-        .fontSize(15)
-        .fontWeight(this.todoView === targetView ? FontWeight.Bold : FontWeight.Medium)
-        .fontColor(this.todoView === targetView ? AppStyle.primary : AppStyle.textSecondary)
-
-      Text(`${this.getTodoViewCount(targetView)}`)
-        .fontSize(11)
-        .fontColor(this.todoView === targetView ? '#FFFFFF' : AppStyle.textTertiary)
-        .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-        .backgroundColor(this.todoView === targetView ? AppStyle.primary : AppStyle.surface)
-        .borderRadius(8)
-        .margin({ left: 6 })
-    }
-    .height(40)
-    .layoutWeight(1)
-    .justifyContent(FlexAlign.Center)
-    .backgroundColor(this.todoView === targetView ? AppStyle.surface : Color.Transparent)
-    .borderRadius(10)
-    .onClick(() => {
-      if (targetView === 'repeat' && this.todoView !== 'repeat') {
-        const today = new Date()
-        this.selectedDateKey = this.getDateKey(today)
-        this.calendarMonth = new Date(today.getFullYear(), today.getMonth(), 1)
-      }
-      this.todoView = targetView
-    })
-  }
-
-  @Builder
   EmptyState(title: string, subtitle: string) {
     Column() {
       Text('✓')
         .fontSize(56)
-        .fontColor(AppStyle.primary)
+        .fontColor(ThemeManager.getInstance().colors.primary)
         .margin({ bottom: 14 })
       Text(title)
         .fontSize(17)
         .fontWeight(FontWeight.Medium)
-        .fontColor(AppStyle.textPrimary)
+        .fontColor(ThemeManager.getInstance().colors.textPrimary)
         .margin({ bottom: 6 })
       Text(subtitle)
         .fontSize(14)
-        .fontColor(AppStyle.textTertiary)
+        .fontColor(ThemeManager.getInstance().colors.textTertiary)
         .textAlign(TextAlign.Center)
     }
     .layoutWeight(1)
@@ -1531,7 +1501,7 @@ struct TodoPage {
             Text(todo.title)
               .fontSize(18)
               .fontWeight(FontWeight.Medium)
-              .fontColor(todo.status === TodoStatus.COMPLETED || this.completingTodoId === todo.id ? AppStyle.textTertiary : AppStyle.textPrimary)
+              .fontColor(todo.status === TodoStatus.COMPLETED || this.completingTodoId === todo.id ? ThemeManager.getInstance().colors.textTertiary : ThemeManager.getInstance().colors.textPrimary)
               .layoutWeight(1)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -1543,7 +1513,7 @@ struct TodoPage {
                 .fontColor(this.getStatusColor(todo.status))
                 .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                 .borderRadius(8)
-                .backgroundColor(AppStyle.surfaceSoft)
+                .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
             }
           }
           .width('100%')
@@ -1551,7 +1521,7 @@ struct TodoPage {
           if (todo.description) {
             Text(todo.description)
               .fontSize(14)
-              .fontColor(todo.status === TodoStatus.COMPLETED || this.completingTodoId === todo.id ? AppStyle.textTertiary : AppStyle.textSecondary)
+              .fontColor(todo.status === TodoStatus.COMPLETED || this.completingTodoId === todo.id ? ThemeManager.getInstance().colors.textTertiary : ThemeManager.getInstance().colors.textSecondary)
               .width('100%')
               .maxLines(2)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -1563,12 +1533,12 @@ struct TodoPage {
             Row() {
               Text(this.formatDueDate(todo.dueDate))
                 .fontSize(12)
-                .fontColor(todo.status === TodoStatus.COMPLETED || this.completingTodoId === todo.id ? AppStyle.textTertiary : this.getDueDateColor(todo.dueDate))
+                .fontColor(todo.status === TodoStatus.COMPLETED || this.completingTodoId === todo.id ? ThemeManager.getInstance().colors.textTertiary : this.getDueDateColor(todo.dueDate))
                 .fontWeight(FontWeight.Bold)
             }
             .padding({ left: 8, right: 8, top: 4, bottom: 4 })
             .borderRadius(8)
-            .backgroundColor(todo.status === TodoStatus.COMPLETED || this.completingTodoId === todo.id ? AppStyle.surfaceSoft : this.getDueDateBackgroundColor(todo.dueDate))
+            .backgroundColor(todo.status === TodoStatus.COMPLETED || this.completingTodoId === todo.id ? ThemeManager.getInstance().colors.surfaceSoft : this.getDueDateBackgroundColor(todo.dueDate))
             .layoutWeight(1)
 
           }
@@ -1590,8 +1560,8 @@ struct TodoPage {
       }
       .width('100%')
       .padding(16)
-      .backgroundColor(AppStyle.surface)
-      .border({ width: 1, color: AppStyle.border })
+      .backgroundColor(ThemeManager.getInstance().colors.surface)
+      .border({ width: 1, color: ThemeManager.getInstance().colors.border })
       .borderRadius(14)
       .margin({ bottom: 10 })
       .scale({ x: this.disappearingTodoId === todo.id ? 0.8 : 1, y: this.disappearingTodoId === todo.id ? 0.8 : 1 })
@@ -1614,30 +1584,31 @@ struct TodoPage {
   }
 
   @Builder
-  NormalTodoList() {
-    if (this.getNormalTodos().length === 0) {
-      this.EmptyState('暂无普通任务', '点击右下角按钮添加新待办')
-    } else {
-      List({ space: 0, scroller: this.todoScroller }) {
-        ForEach(this.getNormalTodos(), (todo: Todo) => {
-          ListItem() {
-            this.TodoCard(todo)
-          }
-        }, (todo: Todo) => `${todo.id}_${todo.updatedAt}`)
+  TodoList() {
+    if (this.getVisibleTodos().length === 0) {
+      Column() {
+        Text('✓')
+          .fontSize(56)
+          .fontColor(ThemeManager.getInstance().colors.primary)
+          .margin({ bottom: 14 })
+        Text('当天暂无任务')
+          .fontSize(17)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(ThemeManager.getInstance().colors.textPrimary)
+          .margin({ bottom: 6 })
+        Text(`当前已选中日期：${this.getActiveSelectedDateKey()}，可点击日历选择其它日期`)
+          .fontSize(14)
+          .fontColor(ThemeManager.getInstance().colors.textTertiary)
+          .textAlign(TextAlign.Center)
       }
       .layoutWeight(1)
       .width('100%')
-      .padding({ left: 16, right: 16 })
-    }
-  }
-
-  @Builder
-  RepeatTodoList() {
-    if (this.getVisibleRepeatTodos().length === 0) {
-      this.EmptyState('暂无重复任务', '创建重复待办后，日历会高亮对应日期')
+      .justifyContent(FlexAlign.Center)
+      .alignItems(HorizontalAlign.Center)
+      .padding({ left: 32, right: 32 })
     } else {
       List({ space: 0, scroller: this.todoScroller }) {
-        ForEach(this.getVisibleRepeatTodos(), (todo: Todo) => {
+        ForEach(this.getVisibleTodos(), (todo: Todo) => {
           ListItem() {
             this.TodoCard(todo)
           }
@@ -1657,21 +1628,31 @@ struct TodoPage {
           Stack({ alignContent: Alignment.Center }) {
             Text(`${day.getDate()}`)
               .fontSize(14)
-              .fontWeight(this.isSelectedDate(day) || this.hasRepeatTodoOnDate(day) ? FontWeight.Bold : FontWeight.Normal)
-              .fontColor(this.isSelectedDate(day) ? '#FFFFFF' : (this.isCalendarSiblingMonth(day, monthOffset) ? AppStyle.textPrimary : AppStyle.textTertiary))
+              .fontWeight(this.isSelectedDate(day) || this.hasTodoOnDate(day) ? FontWeight.Bold : FontWeight.Normal)
+              .fontColor(this.isSelectedDate(day) ? ThemeManager.getInstance().colors.textOnPrimary : (this.isCalendarSiblingMonth(day, monthOffset) ? ThemeManager.getInstance().colors.textPrimary : ThemeManager.getInstance().colors.textTertiary))
 
-            if (this.hasRepeatTodoOnDate(day)) {
-              Circle()
-                .width(5)
-                .height(5)
-                .fill(this.isSelectedDate(day) ? '#FFFFFF' : AppStyle.primary)
-                .margin({ top: 24 })
+            if (this.hasTodoOnDate(day)) {
+              Row({ space: 3 }) {
+                if (this.hasNormalTodoOnDate(day)) {
+                  Circle()
+                    .width(5)
+                    .height(5)
+                    .fill(this.isSelectedDate(day) ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.primary)
+                }
+                if (this.hasRepeatTodoOnDate(day)) {
+                  Circle()
+                    .width(5)
+                    .height(5)
+                    .fill(this.isSelectedDate(day) ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.warning)
+                }
+              }
+              .margin({ top: 24 })
             }
           }
           .width('100%')
           .height(34)
-          .backgroundColor(this.isSelectedDate(day) ? AppStyle.primary : (this.hasRepeatTodoOnDate(day) ? AppStyle.primarySoft : Color.Transparent))
-          .border({ width: this.isToday(day) && !this.isSelectedDate(day) ? 1 : 0, color: AppStyle.primary })
+          .backgroundColor(this.isSelectedDate(day) ? ThemeManager.getInstance().colors.primary : (this.hasTodoOnDate(day) ? ThemeManager.getInstance().colors.primarySoft : Color.Transparent))
+          .border({ width: this.isToday(day) && !this.isSelectedDate(day) ? 1 : 0, color: ThemeManager.getInstance().colors.primary })
           .borderRadius(12)
           .opacity(this.isCalendarSiblingMonth(day, monthOffset) ? 1 : 0.42)
           .animation({ duration: 200, curve: Curve.EaseInOut })
@@ -1690,7 +1671,7 @@ struct TodoPage {
       Column() {}
         .width('100%')
         .height('100%')
-        .backgroundColor('rgba(0, 0, 0, 0.42)')
+        .backgroundColor(ThemeManager.getInstance().colors.overlayLight)
         .onClick(() => {
           this.showMonthPickerDialog = false
         })
@@ -1703,7 +1684,7 @@ struct TodoPage {
               .height(20)
           }
           .type(ButtonType.Normal)
-          .backgroundColor(AppStyle.surfaceSoft)
+          .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
           .width(40)
           .height(40)
           .borderRadius(12)
@@ -1714,7 +1695,7 @@ struct TodoPage {
           Text(`${this.monthPickerYear}年`)
             .fontSize(20)
             .fontWeight(FontWeight.Bold)
-            .fontColor(AppStyle.textPrimary)
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
             .layoutWeight(1)
             .textAlign(TextAlign.Center)
 
@@ -1724,7 +1705,7 @@ struct TodoPage {
               .height(20)
           }
           .type(ButtonType.Normal)
-          .backgroundColor(AppStyle.surfaceSoft)
+          .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
           .width(40)
           .height(40)
           .borderRadius(12)
@@ -1740,11 +1721,11 @@ struct TodoPage {
               Text(`${month}月`)
                 .fontSize(16)
                 .fontWeight(this.calendarMonth.getFullYear() === this.monthPickerYear && this.calendarMonth.getMonth() + 1 === month ? FontWeight.Bold : FontWeight.Medium)
-                .fontColor(this.calendarMonth.getFullYear() === this.monthPickerYear && this.calendarMonth.getMonth() + 1 === month ? '#FFFFFF' : AppStyle.textPrimary)
+                .fontColor(this.calendarMonth.getFullYear() === this.monthPickerYear && this.calendarMonth.getMonth() + 1 === month ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.textPrimary)
                 .textAlign(TextAlign.Center)
                 .width('100%')
                 .height(44)
-                .backgroundColor(this.calendarMonth.getFullYear() === this.monthPickerYear && this.calendarMonth.getMonth() + 1 === month ? AppStyle.primary : AppStyle.surfaceSoft)
+                .backgroundColor(this.calendarMonth.getFullYear() === this.monthPickerYear && this.calendarMonth.getMonth() + 1 === month ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.surfaceSoft)
                 .borderRadius(12)
                 .onClick(() => {
                   this.selectCalendarMonth(month)
@@ -1756,7 +1737,7 @@ struct TodoPage {
       }
       .width('100%')
       .padding({ left: 24, right: 24, top: 22, bottom: 28 })
-      .backgroundColor(AppStyle.surface)
+      .backgroundColor(ThemeManager.getInstance().colors.surface)
       .borderRadius({ topLeft: 20, topRight: 20 })
     }
     .width('100%')
@@ -1785,7 +1766,7 @@ struct TodoPage {
           Text(this.getCalendarTitle())
             .fontSize(18)
             .fontWeight(FontWeight.Bold)
-            .fontColor(AppStyle.textPrimary)
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
             .textAlign(TextAlign.Center)
         }
         .height(36)
@@ -1816,13 +1797,38 @@ struct TodoPage {
         ForEach(['日', '一', '二', '三', '四', '五', '六'], (week: string) => {
           Text(week)
             .fontSize(12)
-            .fontColor(AppStyle.textTertiary)
+            .fontColor(ThemeManager.getInstance().colors.textTertiary)
             .textAlign(TextAlign.Center)
             .layoutWeight(1)
         })
       }
       .width('100%')
       .margin({ bottom: 4 })
+
+      // 图例
+      Row({ space: 16 }) {
+        Row({ space: 5 }) {
+          Circle()
+            .width(6)
+            .height(6)
+            .fill(ThemeManager.getInstance().colors.primary)
+          Text('普通待办')
+            .fontSize(11)
+            .fontColor(ThemeManager.getInstance().colors.textTertiary)
+        }
+        Row({ space: 5 }) {
+          Circle()
+            .width(6)
+            .height(6)
+            .fill(ThemeManager.getInstance().colors.warning)
+          Text('重复待办')
+            .fontSize(11)
+            .fontColor(ThemeManager.getInstance().colors.textTertiary)
+        }
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.Center)
+      .margin({ bottom: 8 })
 
       Stack({ alignContent: Alignment.TopStart }) {
         Row() {
@@ -1844,7 +1850,7 @@ struct TodoPage {
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-    .backgroundColor(AppStyle.bg)
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
     .margin({ left: 16, right: 16, bottom: 8 })
   }
 
@@ -1854,7 +1860,7 @@ struct TodoPage {
       Text(label)
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
-        .fontColor(isPrimary ? '#FFFFFF' : AppStyle.primary)
+        .fontColor(isPrimary ? ThemeManager.getInstance().colors.textOnPrimary : ThemeManager.getInstance().colors.primary)
         .textAlign(TextAlign.Center)
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Clip })
@@ -1864,7 +1870,7 @@ struct TodoPage {
     .width('100%')
     .height(56)
     .padding({ left: 12, right: 12 })
-    .backgroundColor(isPrimary ? AppStyle.primary : AppStyle.primarySoft)
+    .backgroundColor(isPrimary ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.primarySoft)
     .borderRadius(12)
     .onClick(() => {
       this.selectRepeatChoice(nextDueDate)
@@ -1877,19 +1883,19 @@ struct TodoPage {
       Column() {}
         .width('100%')
         .height('100%')
-        .backgroundColor('rgba(0, 0, 0, 0.42)')
+        .backgroundColor(ThemeManager.getInstance().colors.overlayLight)
 
       Column({ space: 14 }) {
         Text(this.repeatChoiceTitle)
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
-          .fontColor(AppStyle.textPrimary)
+          .fontColor(ThemeManager.getInstance().colors.textPrimary)
           .width('100%')
           .textAlign(TextAlign.Center)
 
         Text(this.repeatChoiceMessage)
           .fontSize(14)
-          .fontColor(AppStyle.textSecondary)
+          .fontColor(ThemeManager.getInstance().colors.textSecondary)
           .lineHeight(20)
           .width('100%')
           .textAlign(TextAlign.Center)
@@ -1900,7 +1906,7 @@ struct TodoPage {
       }
       .width('100%')
       .padding({ left: 24, right: 24, top: 22, bottom: 28 })
-      .backgroundColor(AppStyle.surface)
+      .backgroundColor(ThemeManager.getInstance().colors.surface)
       .borderRadius({ topLeft: 20, topRight: 20 })
     }
     .width('100%')
@@ -1917,19 +1923,19 @@ struct TodoPage {
           Text('待办')
             .fontSize(30)
             .fontWeight(FontWeight.Bold)
-            .fontColor(AppStyle.textPrimary)
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
             .layoutWeight(1)
 
           Button() {
             Column() {
-              Row() {}.width(18).height(2).backgroundColor(AppStyle.textPrimary).borderRadius(1)
-              Row() {}.width(18).height(2).backgroundColor(AppStyle.textPrimary).borderRadius(1).margin({ top: 4, bottom: 4 })
-              Row() {}.width(18).height(2).backgroundColor(AppStyle.textPrimary).borderRadius(1)
+              Row() {}.width(18).height(2).backgroundColor(ThemeManager.getInstance().colors.textPrimary).borderRadius(1)
+              Row() {}.width(18).height(2).backgroundColor(ThemeManager.getInstance().colors.textPrimary).borderRadius(1).margin({ top: 4, bottom: 4 })
+              Row() {}.width(18).height(2).backgroundColor(ThemeManager.getInstance().colors.textPrimary).borderRadius(1)
             }
             .justifyContent(FlexAlign.Center)
           }
           .type(ButtonType.Normal)
-          .backgroundColor(AppStyle.surface)
+          .backgroundColor(ThemeManager.getInstance().colors.surface)
           .width(40)
           .height(40)
           .borderRadius(20)
@@ -1941,42 +1947,17 @@ struct TodoPage {
         .height(76)
         .padding({ left: 24, bottom: 4, right: 20 })
 
-        Row() {
-          this.TodoSegmentButton('normal', '普通任务')
-          this.TodoSegmentButton('repeat', '重复任务')
+        Column() {
+          this.CalendarView()
+          this.TodoList()
         }
         .width('100%')
-        .height(48)
-        .padding(4)
-        .margin({ left: 24, right: 24, bottom: 12 })
-        .backgroundColor(AppStyle.surfaceSoft)
-        .borderRadius(14)
-
-        if (this.todoView === 'normal') {
-          Stack() {
-            this.NormalTodoList()
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .transition(TransitionEffect.opacity(0)
-            .combine(TransitionEffect.translate({ x: -30 }))
-            .animation({ duration: 300, curve: Curve.EaseInOut }))
-        } else {
-          Column() {
-            this.CalendarView()
-            this.RepeatTodoList()
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .clip(true)
-          .transition(TransitionEffect.opacity(0)
-            .combine(TransitionEffect.translate({ x: 30 }))
-            .animation({ duration: 300, curve: Curve.EaseInOut }))
-        }
+        .layoutWeight(1)
+        .clip(true)
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(AppStyle.bg)
+      .backgroundColor(ThemeManager.getInstance().colors.bg)
 
       if (this.showMenu) {
         Column() {}
@@ -1991,7 +1972,7 @@ struct TodoPage {
           Row() {
             Text('回收站')
               .fontSize(16)
-              .fontColor(AppStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .layoutWeight(1)
           }
           .width('100%')
@@ -2002,12 +1983,12 @@ struct TodoPage {
           })
 
           Divider()
-            .color(AppStyle.border)
+            .color(ThemeManager.getInstance().colors.border)
 
           Row() {
             Text('已完成')
               .fontSize(16)
-              .fontColor(AppStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .layoutWeight(1)
           }
           .width('100%')
@@ -2022,9 +2003,9 @@ struct TodoPage {
           })
         }
         .width(196)
-        .backgroundColor(AppStyle.surface)
+        .backgroundColor(ThemeManager.getInstance().colors.surface)
         .borderRadius(14)
-        .border({ width: 1, color: AppStyle.border })
+        .border({ width: 1, color: ThemeManager.getInstance().colors.border })
         .margin({ top: 96, right: 20 })
       }
 

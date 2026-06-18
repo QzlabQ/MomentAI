@@ -4,6 +4,7 @@ import { BusinessError } from '@kit.BasicServicesKit'
 import { UIUtils } from '@kit.ArkUI'
 import { reminderAgentManager } from '@kit.BackgroundTasksKit'
 import { notificationManager } from '@kit.NotificationKit'
+import { ThemeType } from '../theme/Theme'
 
 const PREFERENCES_NAME = 'moment_data'
 const KEY_NOTES = 'notes'
@@ -11,6 +12,7 @@ const KEY_TODOS = 'todos'
 const KEY_TAGS = 'tags'
 const KEY_INITIALIZED = 'initialized'
 const KEY_CURRENT_TAB = 'current_tab'
+const KEY_THEME = 'theme'
 
 const PREDEFINED_TAGS = ['工作', '学习', '生活', '重要', '随笔']
 
@@ -701,6 +703,34 @@ export class DataService {
     } catch (err) {
       let error = err as BusinessError
       console.error(`Failed to save current tab. Code: ${error.code}, message: ${error.message}`)
+    }
+  }
+
+  async getTheme(): Promise<ThemeType> {
+    if (!this.dataPreferences) return ThemeType.BLUE
+    try {
+      const value = await this.dataPreferences.get(KEY_THEME, ThemeType.BLUE) as string
+      switch (value) {
+        case ThemeType.GREEN: return ThemeType.GREEN
+        case ThemeType.RED: return ThemeType.RED
+        case ThemeType.ORANGE: return ThemeType.ORANGE
+        default: return ThemeType.BLUE
+      }
+    } catch (err) {
+      let error = err as BusinessError
+      console.error(`Failed to get theme. Code: ${error.code}, message: ${error.message}`)
+      return ThemeType.BLUE
+    }
+  }
+
+  async saveTheme(theme: ThemeType): Promise<void> {
+    if (!this.dataPreferences) return
+    try {
+      await this.dataPreferences.put(KEY_THEME, theme)
+      await this.dataPreferences.flush()
+    } catch (err) {
+      let error = err as BusinessError
+      console.error(`Failed to save theme. Code: ${error.code}, message: ${error.message}`)
     }
   }
 }

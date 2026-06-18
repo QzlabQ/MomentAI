@@ -1,6 +1,7 @@
 import { Note } from '../models/Note'
 import { DataService } from '../services/DataService'
 import { DateTimeFormatter } from '../utils/DateTimeFormatter'
+import { ThemeManager } from '../theme/Theme'
 
 @Entry
 @ComponentV2
@@ -97,7 +98,7 @@ struct SearchPage {
         Button() {
           Text('←')
             .fontSize(24)
-            .fontColor('#1C1B1F')
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
         }
         .type(ButtonType.Normal)
         .backgroundColor(Color.Transparent)
@@ -113,7 +114,7 @@ struct SearchPage {
           .fontSize(16)
           .layoutWeight(1)
           .height(40)
-          .backgroundColor('#F3EDF7')
+          .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
           .borderRadius(4)
           .padding({ left: 16, right: 16 })
           .onChange((value: string) => {
@@ -123,10 +124,10 @@ struct SearchPage {
         Button() {
           Text('筛选')
             .fontSize(14)
-            .fontColor('#6750A4')
+            .fontColor(ThemeManager.getInstance().colors.primary)
         }
         .type(ButtonType.Normal)
-        .backgroundColor('#F3EDF7')
+        .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
         .borderRadius(4)
         .width(60)
         .height(40)
@@ -145,7 +146,7 @@ struct SearchPage {
             Text('日期范围')
               .fontSize(16)
               .fontWeight(FontWeight.Medium)
-              .fontColor('#49454F')
+              .fontColor(ThemeManager.getInstance().colors.textSecondary)
               .layoutWeight(1)
 
             Toggle({ type: ToggleType.Switch, isOn: this.useDateFilter })
@@ -163,7 +164,7 @@ struct SearchPage {
               Column() {
                 Text('开始日期')
                   .fontSize(12)
-                  .fontColor('#79747E')
+                  .fontColor(ThemeManager.getInstance().colors.textTertiary)
                   .margin({ bottom: 4 })
                 DatePicker({
                   start: new Date('2000-01-01'),
@@ -181,7 +182,7 @@ struct SearchPage {
               Column() {
                 Text('结束日期')
                   .fontSize(12)
-                  .fontColor('#79747E')
+                  .fontColor(ThemeManager.getInstance().colors.textTertiary)
                   .margin({ bottom: 4 })
                 DatePicker({
                   start: new Date('2000-01-01'),
@@ -202,7 +203,7 @@ struct SearchPage {
             Row() {
               Text(`当前范围: ${this.formatDisplayDate(this.startDate)} ~ ${this.formatDisplayDate(this.endDate)}`)
                 .fontSize(12)
-                .fontColor('#6750A4')
+                .fontColor(ThemeManager.getInstance().colors.primary)
             }
             .width('100%')
             .margin({ bottom: 8 })
@@ -210,7 +211,7 @@ struct SearchPage {
 
           Button('重置筛选')
             .fontSize(14)
-            .fontColor('#6750A4')
+            .fontColor(ThemeManager.getInstance().colors.primary)
             .type(ButtonType.Normal)
             .backgroundColor(Color.Transparent)
             .width('100%')
@@ -221,7 +222,7 @@ struct SearchPage {
         }
         .width('100%')
         .padding(16)
-        .backgroundColor('#F3EDF7')
+        .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
         .borderRadius(4)
         .margin({ left: 16, right: 16, bottom: 8 })
       }
@@ -231,7 +232,7 @@ struct SearchPage {
           LoadingProgress()
             .width(40)
             .height(40)
-            .color('#6750A4')
+            .color(ThemeManager.getInstance().colors.primary)
         }
         .layoutWeight(1)
         .width('100%')
@@ -244,7 +245,7 @@ struct SearchPage {
             .margin({ bottom: 16 })
           Text('输入关键词搜索笔记')
             .fontSize(16)
-            .fontColor('#49454F')
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
         }
         .layoutWeight(1)
         .width('100%')
@@ -256,7 +257,7 @@ struct SearchPage {
             .margin({ bottom: 16 })
           Text('未找到匹配的笔记')
             .fontSize(16)
-            .fontColor('#49454F')
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
         }
         .layoutWeight(1)
         .width('100%')
@@ -270,7 +271,7 @@ struct SearchPage {
                   Text(note.title)
                     .fontSize(18)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor('#1C1B1F')
+                    .fontColor(ThemeManager.getInstance().colors.textPrimary)
                     .width('100%')
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -278,7 +279,7 @@ struct SearchPage {
                   if (this.getFilteredContent(note.content)) {
                     Text(this.getFilteredContent(note.content))
                       .fontSize(14)
-                      .fontColor('#79747E')
+                      .fontColor(ThemeManager.getInstance().colors.textTertiary)
                       .width('100%')
                       .maxLines(2)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -290,10 +291,10 @@ struct SearchPage {
                       ForEach(note.tags.slice(0, 3), (tag: string) => {
                         Text(tag)
                           .fontSize(12)
-                          .fontColor('#6750A4')
+                          .fontColor(ThemeManager.getInstance().colors.primary)
                           .padding({ left: 8, right: 8, top: 4, bottom: 4 })
                           .backgroundColor(Color.Transparent)
-                          .border({ width: 1, color: '#6750A4' })
+                          .border({ width: 1, color: ThemeManager.getInstance().colors.primary })
                           .borderRadius(4)
                           .margin({ right: 4, top: 8 })
                       }, (tag: string) => tag)
@@ -303,7 +304,7 @@ struct SearchPage {
 
                   Text(this.formatDate(note.updatedAt))
                     .fontSize(12)
-                    .fontColor('#79747E')
+                    .fontColor(ThemeManager.getInstance().colors.textTertiary)
                     .width('100%')
                     .margin({ top: 8 })
                 }
@@ -320,7 +321,7 @@ struct SearchPage {
 
                 if (index !== this.getFilteredNotes().length - 1) {
                   Divider()
-                    .color('#E0E0E0')
+                    .color(ThemeManager.getInstance().colors.border)
                     .margin({ left: 16, right: 16 })
                 }
               }
@@ -335,7 +336,7 @@ struct SearchPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#FFFEF7')
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

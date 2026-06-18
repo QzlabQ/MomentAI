@@ -1,22 +1,7 @@
 import { Note, Todo, TodoStatus } from '../models/Note'
 import { DataService } from '../services/DataService'
 import { DateTimeFormatter } from '../utils/DateTimeFormatter'
-
-class TrashStyle {
-  static readonly bg: string = '#F6F7FB'
-  static readonly surface: string = '#FFFFFF'
-  static readonly surfaceSoft: string = '#EEF2F7'
-  static readonly primary: string = '#4267D6'
-  static readonly primarySoft: string = '#EAF0FF'
-  static readonly textPrimary: string = '#182033'
-  static readonly textSecondary: string = '#5E6677'
-  static readonly textTertiary: string = '#8A93A3'
-  static readonly border: string = '#E3E7EF'
-  static readonly danger: string = '#C2413B'
-  static readonly dangerSoft: string = '#FCE8E6'
-  static readonly success: string = '#2E7D59'
-  static readonly successSoft: string = '#E7F5EE'
-}
+import { ThemeManager } from '../theme/Theme'
 
 @Entry
 @ComponentV2
@@ -366,18 +351,18 @@ struct TrashPage {
   getStatusColor(status: string): string {
     switch (status) {
       case 'completed':
-        return TrashStyle.success
+        return ThemeManager.getInstance().colors.success
       default:
-        return TrashStyle.textSecondary
+        return ThemeManager.getInstance().colors.textSecondary
     }
   }
 
   getStatusBgColor(status: string): string {
     switch (status) {
       case 'completed':
-        return TrashStyle.successSoft
+        return ThemeManager.getInstance().colors.successSoft
       default:
-        return TrashStyle.surfaceSoft
+        return ThemeManager.getInstance().colors.surfaceSoft
     }
   }
 
@@ -392,7 +377,7 @@ struct TrashPage {
             Button() {
               Text('取消')
                 .fontSize(16)
-                .fontColor(TrashStyle.primary)
+                .fontColor(ThemeManager.getInstance().colors.primary)
             }
             .type(ButtonType.Normal)
             .backgroundColor(Color.Transparent)
@@ -407,14 +392,14 @@ struct TrashPage {
             Text(`已选 ${this.currentTab === 0 ? this.selectedNoteIds.length : this.selectedTodoIds.length} 项`)
               .fontSize(18)
               .fontWeight(FontWeight.Medium)
-              .fontColor(TrashStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .layoutWeight(1)
               .textAlign(TextAlign.Center)
 
             Button() {
               Text('全选')
                 .fontSize(16)
-                .fontColor(TrashStyle.primary)
+                .fontColor(ThemeManager.getInstance().colors.primary)
             }
             .type(ButtonType.Normal)
             .backgroundColor(Color.Transparent)
@@ -432,7 +417,7 @@ struct TrashPage {
                 .height(24)
             }
             .type(ButtonType.Normal)
-            .backgroundColor(TrashStyle.surface)
+            .backgroundColor(ThemeManager.getInstance().colors.surface)
             .width(44)
             .height(44)
             .borderRadius(12)
@@ -446,12 +431,12 @@ struct TrashPage {
               Text('回收站')
                 .fontSize(26)
                 .fontWeight(FontWeight.Bold)
-                .fontColor(TrashStyle.textPrimary)
+                .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 .width('100%')
 
               Text(this.currentTab === 0 ? `${this.notes.length} 条笔记待处理` : `${this.todos.length} 条待办待处理`)
                 .fontSize(13)
-                .fontColor(TrashStyle.textTertiary)
+                .fontColor(ThemeManager.getInstance().colors.textTertiary)
                 .width('100%')
                 .margin({ top: 3 })
             }
@@ -471,8 +456,8 @@ struct TrashPage {
           .width('auto')
           .height(42)
           .padding(4)
-          .backgroundColor(TrashStyle.surface)
-          .border({ width: 1, color: TrashStyle.border })
+          .backgroundColor(ThemeManager.getInstance().colors.surface)
+          .border({ width: 1, color: ThemeManager.getInstance().colors.border })
           .borderRadius(14)
           .margin({ left: 20, bottom: 14 })
         }
@@ -484,10 +469,10 @@ struct TrashPage {
                 LoadingProgress()
                   .width(48)
                   .height(48)
-                  .color(TrashStyle.primary)
+                  .color(ThemeManager.getInstance().colors.primary)
                 Text('加载中...')
                   .fontSize(14)
-                  .fontColor(TrashStyle.textTertiary)
+                  .fontColor(ThemeManager.getInstance().colors.textTertiary)
                   .margin({ top: 12 })
               }
               .layoutWeight(1)
@@ -501,11 +486,11 @@ struct TrashPage {
                     .margin({ bottom: 16 })
                   Text('回收站暂无笔记')
                     .fontSize(16)
-                    .fontColor(TrashStyle.textSecondary)
+                    .fontColor(ThemeManager.getInstance().colors.textSecondary)
                     .fontWeight(FontWeight.Medium)
                   Text('删除的笔记会在这里保留')
                     .fontSize(14)
-                    .fontColor(TrashStyle.textTertiary)
+                    .fontColor(ThemeManager.getInstance().colors.textTertiary)
                     .margin({ top: 4 })
                 }
                 .width('100%')
@@ -526,17 +511,17 @@ struct TrashPage {
                               Circle()
                                 .width(24)
                                 .height(24)
-                                .fill(TrashStyle.primary)
+                                .fill(ThemeManager.getInstance().colors.primary)
                               Text('✓')
                                 .fontSize(14)
-                                .fontColor($r('sys.color.comp_background_list_card'))
+                                .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
                                 .fontWeight(FontWeight.Bold)
                             } else {
                               Circle()
                                 .width(24)
                                 .height(24)
                                 .fill(Color.Transparent)
-                                .stroke(TrashStyle.textTertiary)
+                                .stroke(ThemeManager.getInstance().colors.textTertiary)
                                 .strokeWidth(2)
                             }
                           }
@@ -552,7 +537,7 @@ struct TrashPage {
                           Text(note.title || '无标题')
                             .fontSize(18)
                             .fontWeight(FontWeight.Medium)
-                            .fontColor(TrashStyle.textPrimary)
+                            .fontColor(ThemeManager.getInstance().colors.textPrimary)
                             .width('100%')
                             .maxLines(1)
                             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -560,7 +545,7 @@ struct TrashPage {
                           if (note.content) {
                             Text(note.content)
                               .fontSize(14)
-                              .fontColor(TrashStyle.textSecondary)
+                              .fontColor(ThemeManager.getInstance().colors.textSecondary)
                               .width('100%')
                               .maxLines(2)
                               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -572,9 +557,9 @@ struct TrashPage {
                               ForEach(note.tags.slice(0, 3), (tag: string) => {
                                 Text(tag)
                                   .fontSize(12)
-                                  .fontColor(TrashStyle.primary)
+                                  .fontColor(ThemeManager.getInstance().colors.primary)
                                   .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-                                  .backgroundColor(TrashStyle.primarySoft)
+                                  .backgroundColor(ThemeManager.getInstance().colors.primarySoft)
                                   .borderRadius(8)
                                   .margin({ right: 6, top: 10 })
                               }, (tag: string) => tag)
@@ -585,7 +570,7 @@ struct TrashPage {
                           if (note.deletedAt) {
                             Text(`删除于 ${this.formatDate(note.deletedAt)}`)
                               .fontSize(12)
-                              .fontColor(TrashStyle.textTertiary)
+                              .fontColor(ThemeManager.getInstance().colors.textTertiary)
                               .width('100%')
                               .margin({ top: 8 })
                           }
@@ -611,8 +596,8 @@ struct TrashPage {
                       .padding({ left: 16, right: 16, top: 16, bottom: 16 })
                     }
                     .width('100%')
-                    .backgroundColor(TrashStyle.surface)
-                    .border({ width: this.selectedNoteIds.includes(note.id) ? 2 : 1, color: this.selectedNoteIds.includes(note.id) ? TrashStyle.primary : TrashStyle.border })
+                    .backgroundColor(ThemeManager.getInstance().colors.surface)
+                    .border({ width: this.selectedNoteIds.includes(note.id) ? 2 : 1, color: this.selectedNoteIds.includes(note.id) ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.border })
                     .borderRadius(14)
                     .margin({ bottom: 10 })
                     .gesture(
@@ -641,10 +626,10 @@ struct TrashPage {
                 LoadingProgress()
                   .width(48)
                   .height(48)
-                  .color(TrashStyle.primary)
+                  .color(ThemeManager.getInstance().colors.primary)
                 Text('加载中...')
                   .fontSize(14)
-                  .fontColor(TrashStyle.textTertiary)
+                  .fontColor(ThemeManager.getInstance().colors.textTertiary)
                   .margin({ top: 12 })
               }
               .layoutWeight(1)
@@ -658,11 +643,11 @@ struct TrashPage {
                     .margin({ bottom: 16 })
                   Text('回收站暂无待办')
                     .fontSize(16)
-                    .fontColor(TrashStyle.textSecondary)
+                    .fontColor(ThemeManager.getInstance().colors.textSecondary)
                     .fontWeight(FontWeight.Medium)
                   Text('删除的待办会在这里保留')
                     .fontSize(14)
-                    .fontColor(TrashStyle.textTertiary)
+                    .fontColor(ThemeManager.getInstance().colors.textTertiary)
                     .margin({ top: 4 })
                 }
                 .width('100%')
@@ -683,17 +668,17 @@ struct TrashPage {
                               Circle()
                                 .width(24)
                                 .height(24)
-                                .fill(TrashStyle.primary)
+                                .fill(ThemeManager.getInstance().colors.primary)
                               Text('✓')
                                 .fontSize(14)
-                                .fontColor($r('sys.color.comp_background_list_card'))
+                                .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
                                 .fontWeight(FontWeight.Bold)
                             } else {
                               Circle()
                                 .width(24)
                                 .height(24)
                                 .fill(Color.Transparent)
-                                .stroke(TrashStyle.textTertiary)
+                                .stroke(ThemeManager.getInstance().colors.textTertiary)
                                 .strokeWidth(2)
                             }
                           }
@@ -708,7 +693,7 @@ struct TrashPage {
                         Text(todo.title)
                           .fontSize(18)
                           .fontWeight(FontWeight.Medium)
-                          .fontColor(TrashStyle.textPrimary)
+                          .fontColor(ThemeManager.getInstance().colors.textPrimary)
                           .layoutWeight(1)
                           .maxLines(1)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -732,7 +717,7 @@ struct TrashPage {
                       if (todo.description) {
                         Text(todo.description)
                           .fontSize(14)
-                          .fontColor(TrashStyle.textSecondary)
+                          .fontColor(ThemeManager.getInstance().colors.textSecondary)
                           .width('100%')
                           .maxLines(2)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -743,7 +728,7 @@ struct TrashPage {
                       if (todo.deletedAt) {
                         Text(`删除于 ${this.formatDate(todo.deletedAt)}`)
                           .fontSize(12)
-                          .fontColor(TrashStyle.textTertiary)
+                          .fontColor(ThemeManager.getInstance().colors.textTertiary)
                           .width('100%')
                           .margin({ top: 10 })
                       }
@@ -751,8 +736,8 @@ struct TrashPage {
                     }
                     .width('100%')
                     .padding({ left: 16, right: 16, top: 16, bottom: 16 })
-                    .backgroundColor(TrashStyle.surface)
-                    .border({ width: this.selectedTodoIds.includes(todo.id) ? 2 : 1, color: this.selectedTodoIds.includes(todo.id) ? TrashStyle.primary : TrashStyle.border })
+                    .backgroundColor(ThemeManager.getInstance().colors.surface)
+                    .border({ width: this.selectedTodoIds.includes(todo.id) ? 2 : 1, color: this.selectedTodoIds.includes(todo.id) ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.border })
                     .borderRadius(14)
                     .margin({ bottom: 10 })
                     .gesture(
@@ -790,26 +775,26 @@ struct TrashPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(TrashStyle.bg)
+      .backgroundColor(ThemeManager.getInstance().colors.bg)
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
 
       if ((this.currentTab === 0 && this.isNotesEditMode) || (this.currentTab === 1 && this.isTodosEditMode)) {
         Column() {
           Divider()
-            .color(TrashStyle.border)
+            .color(ThemeManager.getInstance().colors.border)
             .strokeWidth(1)
           Row() {
-            Column() {
+            Column({ space: 4 }) {
               Image($r('app.media.restore'))
                 .width(20)
                 .height(20)
               Text('恢复')
                 .fontSize(13)
-                .fontColor((this.currentTab === 0 ? this.selectedNoteIds.length : this.selectedTodoIds.length) > 0 ? TrashStyle.primary : TrashStyle.textTertiary)
+                .fontColor((this.currentTab === 0 ? this.selectedNoteIds.length : this.selectedTodoIds.length) > 0 ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.textTertiary)
                 .fontWeight((this.currentTab === 0 ? this.selectedNoteIds.length : this.selectedTodoIds.length) > 0 ? FontWeight.Medium : FontWeight.Normal)
             }
             .width('50%')
-            .height(52)
+            .height(56)
             .justifyContent(FlexAlign.Center)
             .scale({ x: this.pressedEditButton === 'restore' ? 0.95 : 1, y: this.pressedEditButton === 'restore' ? 0.95 : 1 })
             .animation({ duration: 150, curve: Curve.EaseInOut })
@@ -832,17 +817,17 @@ struct TrashPage {
               }
             })
 
-            Column() {
+            Column({ space: 4 }) {
               Image($r('app.media.delete'))
                 .width(20)
                 .height(20)
               Text('删除')
                 .fontSize(13)
-                .fontColor((this.currentTab === 0 ? this.selectedNoteIds.length : this.selectedTodoIds.length) > 0 ? TrashStyle.danger : TrashStyle.textTertiary)
+                .fontColor((this.currentTab === 0 ? this.selectedNoteIds.length : this.selectedTodoIds.length) > 0 ? ThemeManager.getInstance().colors.danger : ThemeManager.getInstance().colors.textTertiary)
                 .fontWeight((this.currentTab === 0 ? this.selectedNoteIds.length : this.selectedTodoIds.length) > 0 ? FontWeight.Medium : FontWeight.Normal)
             }
             .width('50%')
-            .height(52)
+            .height(56)
             .justifyContent(FlexAlign.Center)
             .scale({ x: this.pressedEditButton === 'delete' ? 0.95 : 1, y: this.pressedEditButton === 'delete' ? 0.95 : 1 })
             .animation({ duration: 150, curve: Curve.EaseInOut })
@@ -867,7 +852,7 @@ struct TrashPage {
           }
           .width('100%')
           .height(64)
-          .backgroundColor(TrashStyle.surface)
+          .backgroundColor(ThemeManager.getInstance().colors.surface)
           .borderRadius({ topLeft: 12, topRight: 12 })
         }
         .width('100%')
@@ -884,16 +869,16 @@ struct TrashPage {
       Text(title)
         .fontSize(14)
         .fontWeight(this.currentTab === index ? FontWeight.Medium : FontWeight.Normal)
-        .fontColor(this.currentTab === index ? TrashStyle.primary : TrashStyle.textSecondary)
+        .fontColor(this.currentTab === index ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.textSecondary)
 
       Text(`${index === 0 ? this.notes.length : this.todos.length}`)
         .fontSize(12)
-        .fontColor(this.currentTab === index ? TrashStyle.primary : TrashStyle.textTertiary)
+        .fontColor(this.currentTab === index ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.textTertiary)
         .margin({ left: 6 })
     }
     .height(34)
     .padding({ left: 16, right: 16 })
-    .backgroundColor(this.currentTab === index ? TrashStyle.primarySoft : Color.Transparent)
+    .backgroundColor(this.currentTab === index ? ThemeManager.getInstance().colors.primarySoft : Color.Transparent)
     .borderRadius(10)
     .scale({ x: this.pressedTab === index ? 0.95 : 1, y: this.pressedTab === index ? 0.95 : 1 })
     .animation({ duration: 180, curve: Curve.EaseInOut })
@@ -921,12 +906,12 @@ struct TrashPage {
       if (this.currentTab === index) {
         Text(title)
           .fontSize(16)
-          .fontColor(TrashStyle.primary)
+          .fontColor(ThemeManager.getInstance().colors.primary)
           .fontWeight(FontWeight.Medium)
       } else {
         Text(title)
           .fontSize(16)
-          .fontColor(TrashStyle.textTertiary)
+          .fontColor(ThemeManager.getInstance().colors.textTertiary)
       }
     }
     .width('50%')

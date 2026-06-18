@@ -1,19 +1,5 @@
 import { DataService } from '../services/DataService'
-
-class AppStyle {
-  static readonly bg: string = '#F6F7FB'
-  static readonly surface: string = '#FFFFFF'
-  static readonly surfaceSoft: string = '#EEF2F7'
-  static readonly primary: string = '#4267D6'
-  static readonly primarySoft: string = '#EAF0FF'
-  static readonly textPrimary: string = '#182033'
-  static readonly textSecondary: string = '#5E6677'
-  static readonly textTertiary: string = '#8A93A3'
-  static readonly border: string = '#E3E7EF'
-  static readonly danger: string = '#C2413B'
-  static readonly success: string = '#2E7D59'
-  static readonly warning: string = '#B7791F'
-}
+import { ThemeManager } from '../theme/Theme'
 
 @Entry
 @ComponentV2
@@ -101,7 +87,7 @@ struct TagManage {
             Image($r('app.media.return'))
               .width(24)
               .height(24)
-              // .fillColor(AppStyle.textPrimary)
+              // .fillColor(ThemeManager.getInstance().colors.textPrimary)
           }
           .type(ButtonType.Normal)
           .backgroundColor(Color.Transparent)
@@ -117,7 +103,7 @@ struct TagManage {
           Text('标签管理')
             .fontSize(22)
             .fontWeight(FontWeight.Bold)
-            .fontColor(AppStyle.textPrimary)
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
             .layoutWeight(1)
             .margin({ left: 4 })
         }
@@ -130,12 +116,12 @@ struct TagManage {
               .layoutWeight(1)
               .height(48)
               .maxLength(20)
-              .backgroundColor(AppStyle.surface)
+              .backgroundColor(ThemeManager.getInstance().colors.surface)
               .borderRadius(12)
-              .border({ width: 1, color: AppStyle.border })
+              .border({ width: 1, color: ThemeManager.getInstance().colors.border })
               .padding({ left: 16, right: 16 })
-              .fontColor(AppStyle.textPrimary)
-              .placeholderColor(AppStyle.textTertiary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
+              .placeholderColor(ThemeManager.getInstance().colors.textTertiary)
               .onChange((value: string) => {
                 this.newTag = value
               })
@@ -146,10 +132,10 @@ struct TagManage {
             Button() {
               Text('+')
                 .fontSize(24)
-                .fontColor('#FFFFFF')
+                .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
             }
             .type(ButtonType.Normal)
-            .backgroundColor(AppStyle.primary)
+            .backgroundColor(ThemeManager.getInstance().colors.primary)
             .width(48)
             .height(48)
             .borderRadius(12)
@@ -163,7 +149,7 @@ struct TagManage {
           Row() {
             Text(`${this.newTag.trim().length}/20`)
               .fontSize(12)
-              .fontColor(this.newTag.trim().length > 20 ? AppStyle.danger : AppStyle.textTertiary)
+              .fontColor(this.newTag.trim().length > 20 ? ThemeManager.getInstance().colors.danger : ThemeManager.getInstance().colors.textTertiary)
           }
           .width('100%')
           .justifyContent(FlexAlign.End)
@@ -177,7 +163,7 @@ struct TagManage {
             LoadingProgress()
               .width(40)
               .height(40)
-              .color(AppStyle.primary)
+              .color(ThemeManager.getInstance().colors.primary)
           }
           .layoutWeight(1)
           .width('100%')
@@ -187,11 +173,11 @@ struct TagManage {
             Column() {
               Text('暂无标签')
                 .fontSize(16)
-                .fontColor(AppStyle.textSecondary)
+                .fontColor(ThemeManager.getInstance().colors.textSecondary)
                 .margin({ bottom: 4 })
               Text('在笔记中添加标签后会显示在这里')
                 .fontSize(14)
-                .fontColor(AppStyle.textTertiary)
+                .fontColor(ThemeManager.getInstance().colors.textTertiary)
             }
             .width('100%')
             .justifyContent(FlexAlign.Center)
@@ -205,13 +191,13 @@ struct TagManage {
                 Row() {
                   Text(tag)
                     .fontSize(14)
-                    .fontColor(AppStyle.textSecondary)
+                    .fontColor(ThemeManager.getInstance().colors.textSecondary)
                     .layoutWeight(1)
                   Button() {
                     Image($r('app.media.delete'))
                       .width(16)
                       .height(16)
-                      .fillColor(AppStyle.textTertiary)
+                      .fillColor(ThemeManager.getInstance().colors.textTertiary)
                   }
                   .type(ButtonType.Normal)
                   .backgroundColor(Color.Transparent)
@@ -225,8 +211,8 @@ struct TagManage {
                 .width('100%')
                 .alignItems(VerticalAlign.Center)
                 .padding({ left: 16, right: 8, top: 4, bottom: 4 })
-                .backgroundColor(AppStyle.surface)
-                .border({ width: 1, color: AppStyle.border })
+                .backgroundColor(ThemeManager.getInstance().colors.surface)
+                .border({ width: 1, color: ThemeManager.getInstance().colors.border })
                 .borderRadius(10)
               }
             }, (tag: string) => tag)
@@ -240,7 +226,7 @@ struct TagManage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(AppStyle.bg)
+      .backgroundColor(ThemeManager.getInstance().colors.bg)
       
       if (this.showDeleteConfirm) {
         Column() {
@@ -248,19 +234,19 @@ struct TagManage {
             Text('确认删除标签')
               .fontSize(18)
               .fontWeight(FontWeight.Medium)
-              .fontColor(AppStyle.textPrimary)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
               .margin({ bottom: 8 })
             
             Text(`删除标签「${this.tagToDelete}」后，该标签将从所有笔记中移除。`)
               .fontSize(14)
-              .fontColor(AppStyle.textSecondary)
+              .fontColor(ThemeManager.getInstance().colors.textSecondary)
               .margin({ bottom: 24 })
             
             Row() {
               Button('取消')
                 .type(ButtonType.Normal)
-                .backgroundColor(AppStyle.surfaceSoft)
-                .fontColor(AppStyle.primary)
+                .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
+                .fontColor(ThemeManager.getInstance().colors.primary)
                 .layoutWeight(1)
                 .height(44)
                 .borderRadius(12)
@@ -270,8 +256,8 @@ struct TagManage {
               
               Button('删除')
                 .type(ButtonType.Normal)
-                .backgroundColor(AppStyle.danger)
-                .fontColor('#FFFFFF')
+                .backgroundColor(ThemeManager.getInstance().colors.danger)
+                .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
                 .layoutWeight(1)
                 .height(44)
                 .borderRadius(12)
@@ -284,13 +270,13 @@ struct TagManage {
           }
           .width('85%')
           .padding(24)
-          .backgroundColor(AppStyle.surface)
+          .backgroundColor(ThemeManager.getInstance().colors.surface)
           .borderRadius(16)
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('rgba(0, 0, 0, 0.5)')
+        .backgroundColor(ThemeManager.getInstance().colors.overlay)
       }
     }
     .width('100%')

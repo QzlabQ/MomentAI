@@ -1,3 +1,5 @@
+import { ThemeManager } from '../theme/Theme'
+
 @Entry
 @ComponentV2
 struct About {
@@ -19,7 +21,7 @@ struct About {
             .height(24)
         }
         .type(ButtonType.Normal)
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(ThemeManager.getInstance().colors.surface)
         .width(44)
         .height(44)
         .borderRadius(12)
@@ -32,7 +34,7 @@ struct About {
         Text('关于')
           .fontSize(28)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#182033')
+          .fontColor(ThemeManager.getInstance().colors.textPrimary)
           .layoutWeight(1)
           .padding({ left: 12 })
       }
@@ -43,18 +45,18 @@ struct About {
         Text('Moment')
           .fontSize(32)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#182033')
+          .fontColor(ThemeManager.getInstance().colors.textPrimary)
           .margin({ bottom: 8 })
 
         Text('Moment 0.2')
           .fontSize(15)
-          .fontColor('#5E6677')
+          .fontColor(ThemeManager.getInstance().colors.textSecondary)
       }
       .width('100%')
       .padding({ left: 24, right: 24, top: 28, bottom: 28 })
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(ThemeManager.getInstance().colors.surface)
       .borderRadius(16)
-      .border({ width: 1, color: '#E3E7EF' })
+      .border({ width: 1, color: ThemeManager.getInstance().colors.border })
       .margin({ left: 20, right: 20, top: 8 })
 
       Blank()
@@ -62,7 +64,7 @@ struct About {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F6F7FB')
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }
