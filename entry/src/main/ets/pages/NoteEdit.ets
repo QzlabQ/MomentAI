@@ -57,6 +57,7 @@ struct NoteEdit {
 
   @Local showImageViewer: boolean = false
   @Local selectedImageUri: string = ''
+  @Local isFavorite: boolean = false
 
   async onPageShow() {
     this.uiContext = this.getUIContext()
@@ -90,6 +91,7 @@ struct NoteEdit {
         this.content = this.note.content
         this.images = [...(this.note.images || [])]
         this.tags = [...(this.note.tags || [])]
+        this.isFavorite = this.note.isFavorite || false
         
         const todoLines = this.content.split('\n').filter(line => line.startsWith('[ ]') || line.startsWith('[x]'))
         this.todoTexts = todoLines.map(line => line.substring(3).trim())
@@ -115,6 +117,7 @@ struct NoteEdit {
       this.tags = []
       this.todoTexts = []
       this.todoChecked = []
+      this.isFavorite = false
       
     }
 
@@ -250,6 +253,7 @@ struct NoteEdit {
     if (!this.isNew) {
       noteToSave.id = this.note.id
       noteToSave.createdAt = this.note.createdAt
+      noteToSave.isFavorite = this.isFavorite
     } else {
       this.isNew = false
       this.note = noteToSave
@@ -322,6 +326,16 @@ struct NoteEdit {
         }
       }, 1000)
     }
+  }
+
+  async toggleFavorite() {
+    if (this.isNew) {
+      return
+    }
+    this.isFavorite = !this.isFavorite
+    this.note.isFavorite = this.isFavorite
+    await DataService.getInstance().setNoteFavorite(this.note.id, this.isFavorite)
+    this.showToastMessage(this.isFavorite ? '已加入收藏夹' : '已取消收藏')
   }
 
   addTodoItem(): void {
@@ -418,6 +432,21 @@ struct NoteEdit {
             .layoutWeight(1)
 
           if (!this.isPreview && !this.isNew) {
+            Button() {
+              Text(this.isFavorite ? '★' : '☆')
+                .fontSize(22)
+                .fontColor(this.isFavorite ? ThemeManager.getInstance().colors.warning : ThemeManager.getInstance().colors.textPrimary)
+            }
+            .type(ButtonType.Normal)
+            .backgroundColor(ThemeManager.getInstance().colors.surface)
+            .width(40)
+            .height(40)
+            .borderRadius(20)
+            .margin({ right: 8 })
+            .onClick(() => {
+              this.toggleFavorite()
+            })
+
             Button() {
               Column() {
                 Row() {}.width(18).height(2).backgroundColor(ThemeManager.getInstance().colors.textPrimary).borderRadius(1)

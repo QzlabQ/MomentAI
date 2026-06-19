@@ -558,6 +558,36 @@ struct NotesPage {
           .onClick(() => {
             this.showTagFilter = true
           })
+
+          Blank()
+            .layoutWeight(1)
+
+          Button() {
+            Row() {
+              Text('★')
+                .fontSize(16)
+                .fontColor(ThemeManager.getInstance().colors.warning)
+              Text('收藏夹')
+                .fontSize(14)
+                .fontColor(ThemeManager.getInstance().colors.textPrimary)
+                .margin({ left: 6 })
+            }
+          }
+          .type(ButtonType.Normal)
+          .backgroundColor(ThemeManager.getInstance().colors.surface)
+          .border({ width: 1, color: ThemeManager.getInstance().colors.border })
+          .borderRadius(10)
+          .height(36)
+          .padding({ left: 14, right: 14 })
+          .onClick(() => {
+            if (this.uiContext) {
+              this.uiContext.getRouter().pushUrl({
+                url: 'pages/Favorites'
+              }).catch(() => {
+                // TODO: Implement error handling.
+              })
+            }
+          })
         }
         .width('100%')
         .padding({ left: 24, right: 24 })

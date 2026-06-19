@@ -9,6 +9,7 @@ export class Note {
   @Trace updatedAt: number
   @Trace isDeleted: boolean
   @Trace deletedAt?: number
+  @Trace isFavorite: boolean
 
   constructor(title: string = '', content: string = '', images: string[] = [], tags: string[] = []) {
     this.id = Date.now().toString()
@@ -19,6 +20,7 @@ export class Note {
     this.createdAt = Date.now()
     this.updatedAt = Date.now()
     this.isDeleted = false
+    this.isFavorite = false
   }
 }
 

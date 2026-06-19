@@ -26,6 +26,7 @@ interface RawNote {
   updatedAt: number
   isDeleted: boolean
   deletedAt?: number
+  isFavorite?: boolean
 }
 
 interface RawTodo {
@@ -108,6 +109,7 @@ export class DataService {
     note.updatedAt = raw.updatedAt
     note.isDeleted = raw.isDeleted || false
     note.deletedAt = raw.deletedAt
+    note.isFavorite = raw.isFavorite || false
     return note
   }
 
@@ -121,7 +123,8 @@ export class DataService {
       createdAt: note.createdAt,
       updatedAt: note.updatedAt,
       isDeleted: note.isDeleted,
-      deletedAt: note.deletedAt
+      deletedAt: note.deletedAt,
+      isFavorite: note.isFavorite
     }
   }
 
@@ -500,6 +503,37 @@ export class DataService {
       let error = err as BusinessError
       console.error(`Failed to get trashed notes. Code: ${error.code}, message: ${error.message}`)
       return []
+    }
+  }
+
+  async getFavoriteNotes(): Promise<Note[]> {
+    if (!this.dataPreferences) return []
+    try {
+      const notesJson = await this.dataPreferences.get(KEY_NOTES, '[]') as string
+      const rawNotes = JSON.parse(notesJson) as RawNote[]
+      return rawNotes.filter(raw => !raw.isDeleted && raw.isFavorite).map(raw => UIUtils.makeObserved(this.deserializeNote(raw)))
+    } catch (err) {
+      let error = err as BusinessError
+      console.error(`Failed to get favorite notes. Code: ${error.code}, message: ${error.message}`)
+      return []
+    }
+  }
+
+  async setNoteFavorite(noteId: string, isFavorite: boolean): Promise<void> {
+    if (!this.dataPreferences) return
+    try {
+      const notesJson = await this.dataPreferences.get(KEY_NOTES, '[]') as string
+      const rawNotes = JSON.parse(notesJson) as RawNote[]
+      const noteIndex = rawNotes.findIndex(n => n.id === noteId)
+      if (noteIndex >= 0) {
+        rawNotes[noteIndex].isFavorite = isFavorite
+        rawNotes[noteIndex].updatedAt = Date.now()
+        await this.dataPreferences.put(KEY_NOTES, JSON.stringify(rawNotes))
+        await this.dataPreferences.flush()
+      }
+    } catch (err) {
+      let error = err as BusinessError
+      console.error(`Failed to set note favorite. Code: ${error.code}, message: ${error.message}`)
     }
   }
 
