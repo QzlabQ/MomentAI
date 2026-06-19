@@ -5,6 +5,10 @@
   "main": "",
   "author": "",
   "license": "",
-  "dependencies": {}
+  "dependencies": {},
+  "devDependencies": {
+    "@types/libmathcalc.so": "file:./src/main/cpp/types/libmathcalc",
+    "@types/libmarkdown.so": "file:./src/main/cpp/types/libmarkdown"
+  }
 }
 

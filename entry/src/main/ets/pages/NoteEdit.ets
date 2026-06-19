@@ -6,6 +6,7 @@ import { photoAccessHelper } from '@kit.MediaLibraryKit'
 import { KeyboardAvoidMode } from '@kit.ArkUI'
 import { pasteboard } from '@kit.BasicServicesKit'
 import { ThemeManager } from '../theme/Theme'
+import { MarkdownRenderer } from '../components/MarkdownRenderer'
 
 @Entry
 @ComponentV2
@@ -58,6 +59,7 @@ struct NoteEdit {
   @Local showImageViewer: boolean = false
   @Local selectedImageUri: string = ''
   @Local isFavorite: boolean = false
+  @Local isMarkdownPreview: boolean = false
 
   async onPageShow() {
     this.uiContext = this.getUIContext()
@@ -469,6 +471,28 @@ struct NoteEdit {
         .height(56)
         .padding({ left: 16, right: 16, bottom: 4 })
 
+        // Markdown 预览勾选框（仅在编辑模式下显示）
+        if (!this.isPreview) {
+          Row() {
+            Checkbox()
+              .select(this.isMarkdownPreview)
+              .selectedColor(ThemeManager.getInstance().colors.primary)
+              .width(16)
+              .height(16)
+              .onChange((value: boolean) => {
+                this.isMarkdownPreview = value
+              })
+
+            Text('Markdown预览')
+              .fontSize(13)
+              .fontColor(ThemeManager.getInstance().colors.textSecondary)
+              .margin({ left: 6 })
+          }
+          .width('100%')
+          .justifyContent(FlexAlign.End)
+          .padding({ right: 16, bottom: 4 })
+        }
+
         Scroll() {
           Column() {
             if (!this.isPreview) {
@@ -607,7 +631,7 @@ struct NoteEdit {
               .margin({ bottom: 8 })
             }
 
-            if (!this.isPreview) {
+            if (!this.isPreview && !this.isMarkdownPreview) {
               TextArea({ text: this.content, placeholder: '记录你的想法...' })
                 .fontSize(16)
                 .fontColor(ThemeManager.getInstance().colors.textPrimary)
@@ -622,6 +646,14 @@ struct NoteEdit {
                   this.content = value
                   this.debounceSave()
                 })
+            } else if (!this.isPreview && this.isMarkdownPreview) {
+              // Markdown 预览模式：调用 C++ Native 引擎解析并渲染
+              Column() {
+                MarkdownRenderer({ content: this.content })
+              }
+              .width('100%')
+              .padding({ left: 16, right: 16 })
+              .constraintSize({ minHeight: 300 })
             } else {
               Text(this.content || '')
                 .fontSize(16)
@@ -696,7 +728,7 @@ struct NoteEdit {
         }
       }
 
-      if (!this.isPreview) {
+      if (!this.isPreview && !this.isMarkdownPreview) {
         Divider()
           .color(ThemeManager.getInstance().colors.border)
 

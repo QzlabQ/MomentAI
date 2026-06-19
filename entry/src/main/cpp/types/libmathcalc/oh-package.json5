@@ -1,0 +1,4 @@
+{
+  "name": "@types/libmathcalc.so",
+  "types": "./index.d.ts"
+}

@@ -10,6 +10,7 @@
     "pages/About",
     "pages/DeveloperFeatures",
     "pages/DeepSeekChat",
+    "pages/NativeMathTest",
     "pages/CompletedTodos",
     "pages/Favorites"
   ]
