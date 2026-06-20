@@ -75,14 +75,14 @@ static std::string jsonEscape(const std::string& s)
 
 /** 行内元素类型 */
 struct InlineNode {
-    std::string type;     // "text", "bold", "italic", "strike", "code", "link"
+    std::string type;     // "text", "bold", "italic", "strike", "code", "link", "math"
     std::string content;  // 文本内容
     std::string url;      // 链接 URL（仅 link 类型使用）
 };
 
 /** 块级元素类型 */
 struct Block {
-    std::string type;     // "heading", "paragraph", "code", "ul", "ol", "quote", "hr"
+    std::string type;     // "heading", "paragraph", "code", "math", "ul", "ol", "quote", "hr"
     int level = 0;        // 标题层级 1-6
     std::string content;  // 代码块的原始内容
     std::vector<InlineNode> inlines;              // 标题/段落的行内元素
@@ -103,7 +103,48 @@ struct Block {
  */
 static size_t findCloseDelim(const std::string& text, size_t start, const std::string& delim)
 {
-    return text.find(delim, start);
+    size_t pos = start;
+    while (pos < text.size()) {
+        pos = text.find(delim, pos);
+        if (pos == std::string::npos) {
+            return std::string::npos;
+        }
+        size_t slashCount = 0;
+        size_t p = pos;
+        while (p > 0 && text[p - 1] == '\\') {
+            slashCount++;
+            p--;
+        }
+        if (slashCount % 2 == 0) {
+            return pos;
+        }
+        pos += delim.size();
+    }
+    return std::string::npos;
+}
+
+static size_t findUnescapedChar(const std::string& text, char target, size_t start)
+{
+    for (size_t i = start; i < text.size(); i++) {
+        if (text[i] != target) {
+            continue;
+        }
+        size_t slashCount = 0;
+        size_t p = i;
+        while (p > 0 && text[p - 1] == '\\') {
+            slashCount++;
+            p--;
+        }
+        if (slashCount % 2 == 0) {
+            return i;
+        }
+    }
+    return std::string::npos;
+}
+
+static bool isEscapableMarkdownChar(char ch)
+{
+    return std::string("\\`*_{}[]()#+-.!|~$").find(ch) != std::string::npos;
 }
 
 /**
@@ -127,7 +168,7 @@ static std::vector<InlineNode> parseInlines(const std::string& text)
     while (i < len) {
         // 1. 行内代码 `code`
         if (text[i] == '`') {
-            size_t end = text.find('`', i + 1);
+            size_t end = findUnescapedChar(text, '`', i + 1);
             if (end != std::string::npos) {
                 flushText();
                 result.push_back({"code", text.substr(i + 1, end - i - 1), ""});
@@ -137,6 +178,26 @@ static std::vector<InlineNode> parseInlines(const std::string& text)
         }
 
         // 2. 粗体 **text** 或 __text__
+        if (i + 1 < len && text[i] == '\\' && text[i + 1] == '(') {
+            size_t end = text.find("\\)", i + 2);
+            if (end != std::string::npos && end > i + 2) {
+                flushText();
+                result.push_back({"math", text.substr(i + 2, end - i - 2), ""});
+                i = end + 2;
+                continue;
+            }
+        }
+
+        if (text[i] == '$' && !(i + 1 < len && text[i + 1] == '$')) {
+            size_t end = findUnescapedChar(text, '$', i + 1);
+            if (end != std::string::npos && end > i + 1 && !(end + 1 < len && text[end + 1] == '$')) {
+                flushText();
+                result.push_back({"math", text.substr(i + 1, end - i - 1), ""});
+                i = end + 1;
+                continue;
+            }
+        }
+
         if (i + 1 < len && (text[i] == '*' || text[i] == '_') && text[i + 1] == text[i]) {
             char ch = text[i];
             std::string delim(2, ch);
@@ -199,9 +260,9 @@ static std::vector<InlineNode> parseInlines(const std::string& text)
 
         // 5. 链接 [text](url)
         if (text[i] == '[') {
-            size_t textEnd = text.find(']', i + 1);
+            size_t textEnd = findUnescapedChar(text, ']', i + 1);
             if (textEnd != std::string::npos && textEnd + 1 < len && text[textEnd + 1] == '(') {
-                size_t urlEnd = text.find(')', textEnd + 2);
+                size_t urlEnd = findUnescapedChar(text, ')', textEnd + 2);
                 if (urlEnd != std::string::npos) {
                     flushText();
                     std::string linkText = text.substr(i + 1, textEnd - i - 1);
@@ -214,6 +275,12 @@ static std::vector<InlineNode> parseInlines(const std::string& text)
         }
 
         // 默认：追加到当前文本
+        if (text[i] == '\\' && i + 1 < len && isEscapableMarkdownChar(text[i + 1])) {
+            currentText += text[i + 1];
+            i += 2;
+            continue;
+        }
+
         currentText += text[i];
         i++;
     }
@@ -344,6 +411,21 @@ static bool isBlockquoteLine(const std::string& line, std::string& content)
     return false;
 }
 
+static bool isDisplayMathDollarFence(const std::string& line)
+{
+    return trim(line) == "$$";
+}
+
+static bool isDisplayMathBracketStart(const std::string& line)
+{
+    return trim(line) == "\\[";
+}
+
+static bool isDisplayMathBracketEnd(const std::string& line)
+{
+    return trim(line) == "\\]";
+}
+
 static bool hasUnescapedPipe(const std::string& line)
 {
     bool escaped = false;
@@ -378,7 +460,12 @@ static std::vector<std::string> splitTableCells(const std::string& line)
     bool escaped = false;
     for (char ch : t) {
         if (escaped) {
-            current += ch;
+            if (ch == '|' || ch == '\\') {
+                current += ch;
+            } else {
+                current += '\\';
+                current += ch;
+            }
             escaped = false;
             continue;
         }
@@ -392,6 +479,9 @@ static std::vector<std::string> splitTableCells(const std::string& line)
         } else {
             current += ch;
         }
+    }
+    if (escaped) {
+        current += '\\';
     }
     cells.push_back(trim(current));
     return cells;
@@ -481,6 +571,57 @@ static std::vector<Block> parseBlocks(const std::string& markdown)
         }
 
         // 水平分割线
+        std::string trimmedLine = trim(line);
+        if (trimmedLine.size() > 4 && trimmedLine.rfind("$$", 0) == 0 &&
+            trimmedLine.substr(trimmedLine.size() - 2) == "$$") {
+            Block b;
+            b.type = "math";
+            b.content = trim(trimmedLine.substr(2, trimmedLine.size() - 4));
+            blocks.push_back(b);
+            i++;
+            continue;
+        }
+
+        if (isDisplayMathDollarFence(line)) {
+            std::string mathContent;
+            i++;
+            while (i < lineCount && !isDisplayMathDollarFence(lines[i])) {
+                if (!mathContent.empty()) {
+                    mathContent += "\n";
+                }
+                mathContent += lines[i];
+                i++;
+            }
+            if (i < lineCount) {
+                i++;
+            }
+            Block b;
+            b.type = "math";
+            b.content = mathContent;
+            blocks.push_back(b);
+            continue;
+        }
+
+        if (isDisplayMathBracketStart(line)) {
+            std::string mathContent;
+            i++;
+            while (i < lineCount && !isDisplayMathBracketEnd(lines[i])) {
+                if (!mathContent.empty()) {
+                    mathContent += "\n";
+                }
+                mathContent += lines[i];
+                i++;
+            }
+            if (i < lineCount) {
+                i++;
+            }
+            Block b;
+            b.type = "math";
+            b.content = mathContent;
+            blocks.push_back(b);
+            continue;
+        }
+
         if (isHorizontalRule(line)) {
             Block b;
             b.type = "hr";
@@ -621,12 +762,18 @@ static std::vector<Block> parseBlocks(const std::string& markdown)
             std::string dummy;
             bool nextIsTable = i + 1 < lineCount && isTableHeaderLine(nextLine) &&
                 isTableSeparatorLine(lines[i + 1], splitTableCells(nextLine).size());
+            std::string nextTrimmed = trim(nextLine);
+            bool nextIsMath = isDisplayMathDollarFence(nextLine) ||
+                isDisplayMathBracketStart(nextLine) ||
+                (nextTrimmed.size() > 4 && nextTrimmed.rfind("$$", 0) == 0 &&
+                    nextTrimmed.substr(nextTrimmed.size() - 2) == "$$");
             if (isCodeFence(nextLine, dummy) || isHorizontalRule(nextLine) ||
                 getHeadingLevel(nextLine) > 0 ||
                 isUnorderedListItem(nextLine, dummy) ||
                 isOrderedListItem(nextLine, dummy) ||
                 isBlockquoteLine(nextLine, dummy) ||
-                nextIsTable) {
+                nextIsTable ||
+                nextIsMath) {
                 break;
             }
             paraText += "\n" + nextLine;
@@ -699,6 +846,8 @@ static std::string blockToJson(const Block& b)
         result += "\"t\":\"paragraph\",\"i\":" + inlinesToJson(b.inlines);
     } else if (b.type == "code") {
         result += "\"t\":\"code\",\"c\":\"" + jsonEscape(b.content) + "\"";
+    } else if (b.type == "math") {
+        result += "\"t\":\"math\",\"c\":\"" + jsonEscape(b.content) + "\"";
     } else if (b.type == "ul") {
         result += "\"t\":\"ul\",\"items\":[";
         for (size_t i = 0; i < b.items.size(); i++) {

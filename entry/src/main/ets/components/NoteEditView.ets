@@ -6,12 +6,22 @@ import { photoAccessHelper } from '@kit.MediaLibraryKit'
 import { KeyboardAvoidMode } from '@kit.ArkUI'
 import { pasteboard } from '@kit.BasicServicesKit'
 import { ThemeManager } from '../theme/Theme'
+import { DeviceUtils } from '../utils/DeviceUtils'
 import { MarkdownRenderer } from './MarkdownRenderer'
 
 @ComponentV2
 export struct NoteEditView {
   @Require @Param noteId: string = ''
   @Require @Param isPreviewMode: boolean = false
+  // 大屏分屏相关
+  @Param showSplitButton: boolean = false
+  @Param isSplitActive: boolean = false
+  @Param compactTop: boolean = false
+  // 只读模式（用于分屏下方与上方为同一条笔记时，禁止编辑）
+  @Param readOnly: boolean = false
+  // 弹出键盘时是否覆盖而不顶起内容（分屏上方为 true）
+  @Param keyboardOverlay: boolean = false
+  @Event onToggleSplit: () => void = () => {}
   @Event onBack: () => void = () => {}
   @Event onSaved: () => void = () => {}
 
@@ -67,23 +77,59 @@ export struct NoteEditView {
 
   async aboutToAppear() {
     this.uiContext = this.getUIContext()
-    // 设置键盘避让模式为RESIZE，这样底部工具栏会被顶上去
-    if (this.uiContext) {
-      this.uiContext.setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE)
-    }
+    // 根据所在窗口设置键盘避让模式
+    this.applyKeyboardAvoidMode()
 
     // 从 DataService 加载标签
     this.predefinedTags = await DataService.getInstance().getAllTags()
 
-    // 使用传入的参数替代 Router params
-    this.isPreview = this.isPreviewMode
+    await this.loadNote()
+
+    // 如果新笔记，自动聚焦到内容输入框
+    if (this.isNew && this.uiContext && !this.isPreview) {
+      this.uiContext.getFocusController().requestFocus('contentInput')
+    }
+  }
+
+  /**
+   * 分屏下方分栏切换笔记时，noteId 会变化但组件不会重建，
+   * 此处监听 noteId 变化：先保存旧笔记，再加载新笔记。
+   */
+  /**
+   * 设置键盘避让模式。
+   * keyboardOverlay 为 true（分屏上方）时用 NONE：键盘覆盖内容、不顶起；
+   * 否则用 RESIZE：内容被顶起以保证光标可见。
+   */
+  applyKeyboardAvoidMode() {
+    if (this.uiContext) {
+      this.uiContext.setKeyboardAvoidMode(
+        this.keyboardOverlay ? KeyboardAvoidMode.NONE : KeyboardAvoidMode.RESIZE
+      )
+    }
+  }
+
+  @Monitor('noteId', 'readOnly')
+  async onNoteIdChanged(monitor: IMonitor) {
+    if (!this.isPreview) {
+      if (this.saveTimer !== -1) {
+        clearTimeout(this.saveTimer)
+      }
+      await this.saveNote()
+    }
+    await this.loadNote()
+  }
+
+  /** 根据 noteId 加载笔记内容 */
+  async loadNote() {
+    // 只读：回收站预览，或分屏下方与上方为同一条笔记
+    this.isPreview = this.isPreviewMode || this.readOnly
 
     if (this.noteId) {
       const noteId = this.noteId
 
-      // 先尝试从正常笔记中查找，再尝试从回收站查找
+      // 数据来源仅由 isPreviewMode 决定（回收站预览读回收站，其余读正常笔记）
       let foundNote: Note | undefined
-      if (!this.isPreview) {
+      if (!this.isPreviewMode) {
         const notes = await DataService.getInstance().getNotes()
         foundNote = notes.find(n => n.id === noteId)
       } else {
@@ -126,11 +172,6 @@ export struct NoteEditView {
       this.todoChecked = []
       this.isFavorite = false
 
-    }
-
-    // 如果新笔记，自动聚焦到内容输入框
-    if (this.isNew && this.uiContext && !this.isPreview) {
-      this.uiContext.getFocusController().requestFocus('contentInput')
     }
   }
 
@@ -410,7 +451,7 @@ export struct NoteEditView {
       Column() {
         // 安全区域占位
         Blank()
-          .height(48)
+          .height(this.compactTop ? 8 : 48)
 
         Row() {
           Button() {
@@ -436,6 +477,33 @@ export struct NoteEditView {
 
           Blank()
             .layoutWeight(1)
+
+          if (this.showSplitButton && !this.isPreview) {
+            Button() {
+              Column({ space: 3 }) {
+                Row()
+                  .width(16)
+                  .height(7)
+                  .border({ width: 1.5, color: this.isSplitActive ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.textPrimary })
+                  .borderRadius(2)
+                Row()
+                  .width(16)
+                  .height(7)
+                  .border({ width: 1.5, color: this.isSplitActive ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.textPrimary })
+                  .borderRadius(2)
+              }
+              .justifyContent(FlexAlign.Center)
+            }
+            .type(ButtonType.Normal)
+            .backgroundColor(this.isSplitActive ? ThemeManager.getInstance().colors.primarySoft : ThemeManager.getInstance().colors.surface)
+            .width(40)
+            .height(40)
+            .borderRadius(20)
+            .margin({ right: 8 })
+            .onClick(() => {
+              this.onToggleSplit()
+            })
+          }
 
           if (!this.isPreview && !this.isNew) {
             Button() {
@@ -472,11 +540,12 @@ export struct NoteEditView {
           }
         }
         .width('100%')
+        .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('editor') })
         .height(56)
-        .padding({ left: 16, right: 16, bottom: 4 })
+        .padding({ left: DeviceUtils.getListSidePadding(), right: DeviceUtils.getListSidePadding(), bottom: 4 })
 
-        // Markdown 预览勾选框（仅在编辑模式下显示）
-        if (!this.isPreview) {
+        // Markdown 预览勾选框（编辑模式与分屏只读模式下显示，回收站预览不显示）
+        if (!this.isPreviewMode) {
           Row() {
             Checkbox()
               .select(this.isMarkdownPreview)
@@ -493,8 +562,9 @@ export struct NoteEditView {
               .margin({ left: 6 })
           }
           .width('100%')
+          .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('editor') })
           .justifyContent(FlexAlign.End)
-          .padding({ right: 16, bottom: 4 })
+          .padding({ right: DeviceUtils.getListSidePadding(), bottom: 4 })
         }
 
         Scroll() {
@@ -506,6 +576,9 @@ export struct NoteEditView {
                 .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 .backgroundColor(Color.Transparent)
                 .border({ width: 0 })
+                .onFocus(() => {
+                  this.applyKeyboardAvoidMode()
+                })
                 .onChange((value: string) => {
                   this.title = value
                   this.debounceSave()
@@ -598,6 +671,9 @@ export struct NoteEditView {
                         .backgroundColor(Color.Transparent)
                         .border({ width: 0 })
                         .margin({ left: 8 })
+                        .onFocus(() => {
+                          this.applyKeyboardAvoidMode()
+                        })
                         .onChange((value: string) => {
                           this.updateTodoItem(index, value)
                         })
@@ -646,12 +722,15 @@ export struct NoteEditView {
                 .border({ width: 0 })
                 .width('100%')
                 .constraintSize({ minHeight: 300 })
+                .onFocus(() => {
+                  this.applyKeyboardAvoidMode()
+                })
                 .onChange((value: string) => {
                   this.content = value
                   this.debounceSave()
                 })
-            } else if (!this.isPreview && this.isMarkdownPreview) {
-              // Markdown 预览模式：调用 C++ Native 引擎解析并渲染
+            } else if (this.isMarkdownPreview) {
+              // Markdown 预览模式：调用 C++ Native 引擎解析并渲染（只读模式也可用）
               Column() {
                 MarkdownRenderer({ content: this.content })
               }
@@ -668,10 +747,13 @@ export struct NoteEditView {
             }
           }
           .width('100%')
+          .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('editor') })
           .alignItems(HorizontalAlign.Start)
           .padding({ left: 8, right: 8, top: 16, bottom: 16 })
         }
         .layoutWeight(1)
+        .width('100%')
+        .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('editor') })
         .scrollBar(BarState.Auto)
         .scrollable(ScrollDirection.Vertical)
         .align(Alignment.Top)
@@ -784,8 +866,9 @@ export struct NoteEditView {
         .padding({ left: 24, right: 24 })
       }
     }
-    .width('100%')
-    .height('100%')
+      .width('100%')
+      .height('100%')
+      .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .bindSheet($$this.showTagManager, this.buildTagManagerSheet(), {

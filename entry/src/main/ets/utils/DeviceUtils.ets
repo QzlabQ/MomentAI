@@ -41,4 +41,50 @@ export class DeviceUtils {
     DeviceUtils.cachedIsLargeScreen = type === 'tablet' || type === '2in1'
     return DeviceUtils.cachedIsLargeScreen!
   }
+
+  static getPageMaxWidth(layout: string = 'default'): number {
+    if (DeviceUtils.is2in1()) {
+      if (layout === 'editor') {
+        return 1040
+      }
+      if (layout === 'list') {
+        return 980
+      }
+      return 860
+    }
+    if (DeviceUtils.isTablet()) {
+      if (layout === 'editor') {
+        return 920
+      }
+      if (layout === 'list') {
+        return 860
+      }
+      return 720
+    }
+    return 100000
+  }
+
+  static getPageSidePadding(): number {
+    if (DeviceUtils.is2in1()) {
+      return 40
+    }
+    if (DeviceUtils.isTablet()) {
+      return 32
+    }
+    return 20
+  }
+
+  static getListSidePadding(): number {
+    if (DeviceUtils.isLargeScreen()) {
+      return 20
+    }
+    return 16
+  }
+
+  static getDialogWidthPercent(): string {
+    if (DeviceUtils.isLargeScreen()) {
+      return '52%'
+    }
+    return '85%'
+  }
 }

@@ -30,6 +30,9 @@ struct Index {
   private uiContext: UIContext | null = null
   private tabsController: TabsController = new TabsController()
   @Local isLargeScreen: boolean = false
+  // 大屏笔记分屏：上下同时显示两条笔记
+  @Local isNoteSplit: boolean = false
+  @Local splitSecondNoteId: string = ''
   private navPathStack: NavPathStack = new NavPathStack()
 
   onBackPress(): boolean {
@@ -95,6 +98,10 @@ struct Index {
     await this.loadTags()
   }
 
+  async refreshAfterTodoSaved(): Promise<void> {
+    await this.loadData(true)
+  }
+
   handleFabClick(): void {
     if (this.currentIndex === 0) {
       this.navigateToNewNote()
@@ -124,10 +131,27 @@ struct Index {
     }
   }
 
+  /**
+   * 大屏分栏模式下打开二级页面。
+   * 若右侧已有详情页，则替换而非压栈，保证详情层级始终只有一层，
+   * 这样新建/打开其他笔记后只需一次返回即可回到列表。
+   */
+  pushDetail(name: string, param: object): void {
+    const info = new NavPathInfo(name, param)
+    if (this.navPathStack.size() > 0) {
+      this.navPathStack.replacePath(info)
+    } else {
+      this.navPathStack.pushPath(info)
+    }
+  }
+
   navigateToNote(noteId: string): void {
-    if (this.isLargeScreen && this.navPathStack) {
+    if (this.isLargeScreen && this.isNoteSplit) {
+      // 分屏模式下，决定笔记放入哪个窗口
+      this.placeNoteInSplit(noteId)
+    } else if (this.isLargeScreen && this.navPathStack) {
       const param: NoteEditParam = { noteId: noteId }
-      this.navPathStack.pushPath(new NavPathInfo('NoteEdit', param))
+      this.pushDetail('NoteEdit', param)
     } else if (this.uiContext) {
       const params: NoteEditParam = { noteId: noteId }
       this.uiContext.getRouter().pushUrl({
@@ -137,10 +161,48 @@ struct Index {
     }
   }
 
+  /**
+   * 分屏模式下决定笔记放入哪个窗口：
+   * - 下方为空：直接放入下方。
+   * - 上下都已有笔记：询问用户放入上方还是下方。
+   */
+  placeNoteInSplit(noteId: string): void {
+    if (this.splitSecondNoteId === '') {
+      this.splitSecondNoteId = noteId
+      return
+    }
+    if (!this.uiContext) {
+      this.splitSecondNoteId = noteId
+      return
+    }
+    this.uiContext.showAlertDialog({
+      title: '在哪个窗口打开',
+      message: '右侧已显示两条笔记，请选择放入的窗口',
+      autoCancel: true,
+      buttons: [
+        {
+          value: '上方',
+          action: () => {
+            const param: NoteEditParam = { noteId: noteId }
+            this.pushDetail('NoteEdit', param)
+          }
+        },
+        {
+          value: '下方',
+          action: () => {
+            this.splitSecondNoteId = noteId
+          }
+        }
+      ],
+      cancel: () => {
+      }
+    })
+  }
+
   navigateToNewNote(): void {
     if (this.isLargeScreen && this.navPathStack) {
       const param: NoteEditParam = { noteId: '' }
-      this.navPathStack.pushPath(new NavPathInfo('NoteEdit', param))
+      this.pushDetail('NoteEdit', param)
     } else if (this.uiContext) {
       this.uiContext.getRouter().pushUrl({ url: 'pages/NoteEdit' }).catch(() => {})
     }
@@ -149,7 +211,7 @@ struct Index {
   navigateToTodo(todoId: string): void {
     if (this.isLargeScreen && this.navPathStack) {
       const param: TodoEditParam = { todoId: todoId }
-      this.navPathStack.pushPath(new NavPathInfo('TodoEdit', param))
+      this.pushDetail('TodoEdit', param)
     } else if (this.uiContext) {
       const params: TodoEditParam = { todoId: todoId }
       this.uiContext.getRouter().pushUrl({
@@ -162,7 +224,7 @@ struct Index {
   navigateToNewTodo(): void {
     if (this.isLargeScreen && this.navPathStack) {
       const param: TodoEditParam = { todoId: '' }
-      this.navPathStack.pushPath(new NavPathInfo('TodoEdit', param))
+      this.pushDetail('TodoEdit', param)
     } else if (this.uiContext) {
       this.uiContext.getRouter().pushUrl({ url: 'pages/TodoEdit' }).catch(() => {})
     }
@@ -182,22 +244,82 @@ struct Index {
   PageMap(name: string, param: object) {
     if (name === 'NoteEdit') {
       NavDestination() {
-        NoteEditView({
-          noteId: this.getNoteIdFromParam(param),
-          isPreviewMode: false,
-          onSaved: () => {
-            this.refreshAfterNoteSaved()
-          },
-          onBack: () => {
-            this.navPathStack.pop()
+        if (this.isLargeScreen && this.isNoteSplit) {
+          Column() {
+            NoteEditView({
+              noteId: this.getNoteIdFromParam(param),
+              isPreviewMode: false,
+              showSplitButton: true,
+              isSplitActive: true,
+              keyboardOverlay: true,
+              onToggleSplit: () => {
+                this.isNoteSplit = false
+                this.splitSecondNoteId = ''
+              },
+              onSaved: () => { this.refreshAfterNoteSaved() },
+              onBack: () => { this.navPathStack.pop() }
+            })
+              .layoutWeight(1)
+
+            Divider()
+              .strokeWidth(6)
+              .color(ThemeManager.getInstance().colors.surfaceSoft)
+
+            if (this.splitSecondNoteId === '') {
+              Column() {
+                Text('点击左侧笔记在此打开')
+                  .fontSize(15)
+                  .fontColor(ThemeManager.getInstance().colors.textTertiary)
+              }
+              .layoutWeight(1)
+              .width('100%')
+              .justifyContent(FlexAlign.Center)
+              .alignItems(HorizontalAlign.Center)
+              .backgroundColor(ThemeManager.getInstance().colors.bg)
+            } else {
+              NoteEditView({
+                noteId: this.splitSecondNoteId,
+                isPreviewMode: false,
+                compactTop: true,
+                readOnly: this.getNoteIdFromParam(param) === this.splitSecondNoteId,
+                onSaved: () => { this.refreshAfterNoteSaved() },
+                onBack: () => {
+                  this.isNoteSplit = false
+                  this.splitSecondNoteId = ''
+                }
+              })
+                .layoutWeight(1)
+            }
           }
-        })
+          .width('100%')
+          .height('100%')
+        } else {
+          NoteEditView({
+            noteId: this.getNoteIdFromParam(param),
+            isPreviewMode: false,
+            showSplitButton: this.isLargeScreen,
+            isSplitActive: false,
+            onToggleSplit: () => {
+              this.splitSecondNoteId = ''
+              this.isNoteSplit = true
+            },
+            onSaved: () => {
+              this.refreshAfterNoteSaved()
+            },
+            onBack: () => {
+              this.navPathStack.pop()
+            }
+          })
+        }
       }
       .hideTitleBar(true)
     } else if (name === 'TodoEdit') {
       NavDestination() {
         TodoEditView({
           todoId: this.getTodoIdFromParam(param),
+          onSaved: () => {
+            this.refreshAfterTodoSaved()
+          },
           onBack: () => {
             this.navPathStack.pop()
           }
@@ -207,13 +329,90 @@ struct Index {
     }
   }
 
+  /** 多选编辑状态下的删除悬浮按钮 */
+  @Builder
+  NotesDeleteFab() {
+    Button() {
+      Image($r('app.media.delete_white'))
+        .width(24)
+        .height(24)
+    }
+    .width(56)
+    .height(56)
+    .type(ButtonType.Circle)
+    .backgroundColor(this.selectedNoteIds.length > 0 ? ThemeManager.getInstance().colors.danger : ThemeManager.getInstance().colors.border)
+    .margin({ right: 24, bottom: 112 })
+    .enabled(this.selectedNoteIds.length > 0)
+    .transition(TransitionEffect.scale({ x: 0, y: 0 }).combine(
+      TransitionEffect.rotate({ angle: -90 })
+    ).animation({ duration: 300, curve: Curve.EaseInOut }))
+    .onClick(() => {
+      if (this.selectedNoteIds.length > 0 && this.uiContext) {
+        this.uiContext.showAlertDialog(
+          {
+            title: '确认删除',
+            message: `确定要删除选中的 ${this.selectedNoteIds.length} 条笔记吗？`,
+            autoCancel: true,
+            buttons: [
+              {
+                value: '取消',
+                action: () => {
+                }
+              },
+              {
+                value: '删除',
+                style: DialogButtonStyle.HIGHLIGHT,
+                action: () => {
+                  this.getUIContext().animateTo({ duration: 300, curve: Curve.EaseInOut }, async () => {
+                    for (const noteId of this.selectedNoteIds) {
+                      await DataService.getInstance().moveNoteToTrash(noteId)
+                    }
+                    const updatedNotes = await DataService.getInstance().getNotes()
+                    this.notes = updatedNotes.filter(note => !this.selectedNoteIds.includes(note.id))
+                    this.selectedNoteIds = []
+                    this.isNotesEditMode = false
+                  })
+                }
+              }
+            ],
+            cancel: () => {
+            }
+          }
+        )
+      }
+    })
+  }
+
+  /** 普通状态下的新建悬浮按钮 */
+  @Builder
+  AddFab() {
+    Button() {
+      Text('+')
+        .fontSize(24)
+        .fontWeight(FontWeight.Medium)
+    }
+    .width(56)
+    .height(56)
+    .type(ButtonType.Circle)
+    .backgroundColor(ThemeManager.getInstance().colors.primary)
+    .margin({ right: 24, bottom: 112 })
+    .transition(TransitionEffect.scale({ x: 0, y: 0 }).combine(
+      TransitionEffect.rotate({ angle: 90 })
+    ).animation({ duration: 300, curve: Curve.EaseInOut }))
+    .onClick(() => {
+      this.handleFabClick()
+    })
+  }
+
   build() {
     if (this.isLargeScreen) {
       // 大屏：Navigation 多栏模式
       Navigation(this.navPathStack) {
         Stack({ alignContent: Alignment.BottomEnd }) {
-        // 左侧列表区域
-        Column() {
+        // 左侧：Notion 风格侧边栏 + 列表区域
+        Row() {
+          this.SideBar()
+
           Tabs({ barPosition: BarPosition.Start, controller: this.tabsController, index: this.currentIndex }) {
             TabContent() {
               NotesPage({
@@ -248,46 +447,20 @@ struct Index {
             this.currentIndex = index
             DataService.getInstance().saveCurrentTab(index)
           })
-          .width('100%')
           .layoutWeight(1)
+          .height('100%')
           .barMode(BarMode.Fixed)
           .barHeight(0)
-          .scrollable(true)
-          .animationDuration(300)
-
-          Divider()
-            .color(ThemeManager.getInstance().colors.border)
-            .strokeWidth(1)
-
-          Row() {
-            this.TabBarBuilder(0, '笔记', $r('app.media.note'))
-            this.TabBarBuilder(1, '待办', $r('app.media.to_do'))
-          }
-          .width('100%')
-          .height(64)
-          .backgroundColor(ThemeManager.getInstance().colors.surface)
-          .borderRadius({ topLeft: 12, topRight: 12 })
+          .scrollable(false)
+          .animationDuration(150)
         }
         .width('100%')
         .height('100%')
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-          if (!(this.currentIndex === 0 && this.isNotesEditMode)) {
-            Button() {
-              Text('+')
-                .fontSize(24)
-                .fontWeight(FontWeight.Medium)
-            }
-            .width(56)
-            .height(56)
-            .type(ButtonType.Circle)
-            .backgroundColor(ThemeManager.getInstance().colors.primary)
-            .margin({ right: 24, bottom: 112 })
-            .transition(TransitionEffect.scale({ x: 0, y: 0 }).combine(
-              TransitionEffect.rotate({ angle: 90 })
-            ).animation({ duration: 300, curve: Curve.EaseInOut }))
-            .onClick(() => {
-              this.handleFabClick()
-            })
+          if (this.currentIndex === 0 && this.isNotesEditMode) {
+            this.NotesDeleteFab()
+          } else {
+            this.AddFab()
           }
         }
         .width('100%')
@@ -295,7 +468,7 @@ struct Index {
       }
       .navDestination(this.PageMap)
       .mode(NavigationMode.Split)
-      .navBarWidthRange([360, 520])
+      .navBarWidthRange([580, 760])
       .minContentWidth(420)
       .hideTitleBar(true)
       .width('100%')
@@ -387,78 +560,11 @@ struct Index {
         .height('100%')
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
 
-        // 编辑状态显示删除按钮
+        // 编辑状态显示删除按钮，普通状态显示加号按钮
         if (this.currentIndex === 0 && this.isNotesEditMode) {
-          Button() {
-            Image($r('app.media.delete_white'))
-              .width(24)
-              .height(24)
-          }
-          .width(56)
-          .height(56)
-          .type(ButtonType.Circle)
-          .backgroundColor(this.selectedNoteIds.length > 0 ? ThemeManager.getInstance().colors.danger : ThemeManager.getInstance().colors.border)
-          
-          .margin({ right: 24, bottom: 112 })
-          .enabled(this.selectedNoteIds.length > 0)
-          .transition(TransitionEffect.scale({ x: 0, y: 0 }).combine(
-            TransitionEffect.rotate({ angle: -90 })
-          ).animation({ duration: 300, curve: Curve.EaseInOut }))
-          .onClick(() => {
-            if (this.selectedNoteIds.length > 0 && this.uiContext) {
-              this.uiContext.showAlertDialog(
-                {
-                  title: '确认删除',
-                  message: `确定要删除选中的 ${this.selectedNoteIds.length} 条笔记吗？`,
-                  autoCancel: true,
-                  buttons: [
-                    {
-                      value: '取消',
-                      action: () => {
-                      }
-                    },
-                    {
-                      value: '删除',
-                      style: DialogButtonStyle.HIGHLIGHT,
-                      action: () => {
-                        this.getUIContext().animateTo({ duration: 300, curve: Curve.EaseInOut }, async () => {
-                          for (const noteId of this.selectedNoteIds) {
-                            await DataService.getInstance().moveNoteToTrash(noteId)
-                          }
-                          const updatedNotes = await DataService.getInstance().getNotes()
-                          this.notes = updatedNotes.filter(note => !this.selectedNoteIds.includes(note.id))
-                          this.selectedNoteIds = []
-                          this.isNotesEditMode = false
-                        })
-                      }
-                    }
-                  ],
-                  cancel: () => {
-                  }
-                }
-              )
-            }
-          })
-        } 
-        // 普通状态显示加号按钮
-        else {
-          Button() {
-            Text('+')
-              .fontSize(24)
-              .fontWeight(FontWeight.Medium)
-          }
-          .width(56)
-          .height(56)
-          .type(ButtonType.Circle)
-          .backgroundColor(ThemeManager.getInstance().colors.primary)
-          
-          .margin({ right: 24, bottom: 112 })
-          .transition(TransitionEffect.scale({ x: 0, y: 0 }).combine(
-            TransitionEffect.rotate({ angle: 90 })
-          ).animation({ duration: 300, curve: Curve.EaseInOut }))
-          .onClick(() => {
-            this.handleFabClick()
-          })
+          this.NotesDeleteFab()
+        } else {
+          this.AddFab()
         }
       }
       .width('100%')
@@ -486,6 +592,97 @@ struct Index {
     .justifyContent(FlexAlign.Center)
     .onClick(() => {
       this.tabsController.changeIndex(index)
+    })
+  }
+
+  /** Notion 风格侧边栏（仅大屏使用） */
+  @Builder
+  SideBar() {
+    Column() {
+      Row() {
+        Text('Moment')
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(ThemeManager.getInstance().colors.textPrimary)
+      }
+      .width('100%')
+      .padding({ left: 12, top: 8, bottom: 16 })
+
+      this.SideBarItem(0, '笔记', $r('app.media.note'))
+      this.SideBarItem(1, '待办', $r('app.media.to_do'))
+
+      Blank()
+        .layoutWeight(1)
+
+      Divider()
+        .color(ThemeManager.getInstance().colors.border)
+        .margin({ left: 12, right: 12, bottom: 6 })
+
+      this.SideBarAction('回收站', $r('app.media.delete'), () => {
+        if (this.currentIndex === 1) {
+          this.openTrashPageWithTodoTab()
+        } else {
+          this.openTrashPage()
+        }
+      })
+      this.SideBarAction('设置', $r('app.media.menu'), () => {
+        this.getUIContext().getRouter().pushUrl({
+          url: 'pages/Settings'
+        }).catch(() => {
+          // TODO: Implement error handling.
+        })
+      })
+    }
+    .width(180)
+    .height('100%')
+    .padding({ left: 8, right: 8, top: 48, bottom: 12 })
+    .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
+    .border({ width: { right: 1 }, color: { right: ThemeManager.getInstance().colors.border } })
+  }
+
+  /** 侧边栏主导航项（笔记 / 待办） */
+  @Builder
+  SideBarItem(index: number, title: string, icon: Resource) {
+    Row({ space: 10 }) {
+      Image(icon)
+        .width(20)
+        .height(20)
+      Text(title)
+        .fontSize(15)
+        .fontColor(this.currentIndex === index ? ThemeManager.getInstance().colors.primary : ThemeManager.getInstance().colors.textPrimary)
+        .fontWeight(this.currentIndex === index ? FontWeight.Medium : FontWeight.Normal)
+        .layoutWeight(1)
+    }
+    .width('100%')
+    .height(44)
+    .padding({ left: 12, right: 12 })
+    .borderRadius(10)
+    .backgroundColor(this.currentIndex === index ? ThemeManager.getInstance().colors.primarySoft : Color.Transparent)
+    .margin({ bottom: 4 })
+    .onClick(() => {
+      this.tabsController.changeIndex(index)
+    })
+  }
+
+  /** 侧边栏工具项（回收站 / 设置） */
+  @Builder
+  SideBarAction(title: string, icon: Resource, action: () => void) {
+    Row({ space: 10 }) {
+      Image(icon)
+        .width(20)
+        .height(20)
+      Text(title)
+        .fontSize(15)
+        .fontColor(ThemeManager.getInstance().colors.textPrimary)
+        .layoutWeight(1)
+    }
+    .width('100%')
+    .height(44)
+    .padding({ left: 12, right: 12 })
+    .borderRadius(10)
+    .margin({ bottom: 4 })
+    .onClick(() => {
+      action()
     })
   }
 }
@@ -2210,6 +2407,26 @@ struct TodoPage {
             this.showMenu = false
             this.getUIContext().getRouter().pushUrl({
               url: 'pages/CompletedTodos'
+            }).catch(() => {
+              // TODO: Implement error handling.
+            })
+          })
+
+          Divider()
+            .color(ThemeManager.getInstance().colors.border)
+
+          Row() {
+            Text('设置')
+              .fontSize(16)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
+              .layoutWeight(1)
+          }
+          .width('100%')
+          .padding(12)
+          .onClick(() => {
+            this.showMenu = false
+            this.getUIContext().getRouter().pushUrl({
+              url: 'pages/Settings'
             }).catch(() => {
               // TODO: Implement error handling.
             })

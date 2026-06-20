@@ -5,6 +5,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { common } from '@kit.AbilityKit';
 import { DateTimeFormatter } from '../utils/DateTimeFormatter';
 import { ThemeManager } from '../theme/Theme'
+import { DeviceUtils } from '../utils/DeviceUtils'
 
 interface GeneratedObjectLiteralInterface_1 {
   valid: boolean;
@@ -20,6 +21,7 @@ interface GeneratedTypeLiteralInterface_1 {
 export struct TodoEditView {
   @Require @Param todoId: string = ''
   @Event onBack: () => void = () => {}
+  @Event onSaved: () => void = () => {}
 
   @Local todo: Todo = new Todo()
   @Local isNew: boolean = true
@@ -224,6 +226,7 @@ export struct TodoEditView {
 
     await DataService.getInstance().saveTodo(todoToSave)
 
+    this.onSaved()
     this.onBack()
   }
 
@@ -259,6 +262,7 @@ export struct TodoEditView {
 
     await DataService.getInstance().saveTodo(todoToSave)
 
+    this.onSaved()
     this.onBack()
   }
 
@@ -285,6 +289,7 @@ export struct TodoEditView {
               this.isDeleting = true
               try {
                 await DataService.getInstance().moveTodoToTrash(this.todo.id)
+                this.onSaved()
               } catch (err) {
                 let error = err as BusinessError
                 console.error(`Failed to delete todo. Code: ${error.code}, message: ${error.message}`)
@@ -393,8 +398,9 @@ export struct TodoEditView {
           })
       }
       .width('100%')
+      .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('editor') })
       .height(56)
-      .padding({ left: 16, right: 16 })
+      .padding({ left: DeviceUtils.getListSidePadding(), right: DeviceUtils.getListSidePadding() })
 
       Scroll() {
         Column({ space: 16 }) {
@@ -758,14 +764,17 @@ export struct TodoEditView {
           .width('100%')
         }
         .width('100%')
-        .padding({ left: 24, right: 24, top: 16, bottom: 24 })
+        .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('editor') })
+        .padding({ left: DeviceUtils.getPageSidePadding(), right: DeviceUtils.getPageSidePadding(), top: 16, bottom: 24 })
       }
       .layoutWeight(1)
       .width('100%')
+      .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('editor') })
       .backgroundColor(ThemeManager.getInstance().colors.bg)
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .bindSheet(this.showToast, this.buildToastSheet(), {

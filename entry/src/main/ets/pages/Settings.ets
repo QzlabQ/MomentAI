@@ -24,23 +24,11 @@ struct Settings {
   }
 
   getContentMaxWidth(): number {
-    if (this.is2in1) {
-      return 760
-    }
-    if (this.isLargeScreen) {
-      return 640
-    }
-    return 100000
+    return DeviceUtils.getPageMaxWidth('default')
   }
 
   getPageSidePadding(): number {
-    if (this.is2in1) {
-      return 40
-    }
-    if (this.isLargeScreen) {
-      return 32
-    }
-    return 20
+    return DeviceUtils.getPageSidePadding()
   }
 
   async selectTheme(theme: ThemeType) {
@@ -96,10 +84,7 @@ struct Settings {
         Row() {
           Column({ space: 10 }) {
             this.HeaderBuilder()
-            this.ThemeSection()
-            this.ApiKeySection()
-            this.NavigationRow('关于', 'pages/About')
-            this.NavigationRow('开发者功能', 'pages/DeveloperFeatures')
+            this.SettingsContent()
 
             Blank()
               .height(24)
@@ -149,6 +134,58 @@ struct Settings {
     }
     .width('100%')
     .padding({ bottom: 6 })
+  }
+
+  @Builder
+  SettingsContent() {
+    if (this.is2in1) {
+      Row({ space: 16 }) {
+        Column({ space: 10 }) {
+          this.ThemeSection()
+          this.NavigationRow('关于', 'pages/About')
+          this.NavigationRow('开发者功能', 'pages/DeveloperFeatures')
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+
+        Column() {
+          this.ApiKeySection()
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Top)
+    } else if (this.isLargeScreen) {
+      Column({ space: 12 }) {
+        Row({ space: 12 }) {
+          Column() {
+            this.ThemeSection()
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+
+          Column({ space: 10 }) {
+            this.NavigationRow('关于', 'pages/About')
+            this.NavigationRow('开发者功能', 'pages/DeveloperFeatures')
+          }
+          .layoutWeight(1)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Top)
+
+        this.ApiKeySection()
+      }
+      .width('100%')
+    } else {
+      Column({ space: 10 }) {
+        this.ThemeSection()
+        this.ApiKeySection()
+        this.NavigationRow('关于', 'pages/About')
+        this.NavigationRow('开发者功能', 'pages/DeveloperFeatures')
+      }
+      .width('100%')
+    }
   }
 
   @Builder

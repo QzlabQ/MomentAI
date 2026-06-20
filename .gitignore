@@ -1,5 +1,8 @@
 /node_modules
 /oh_modules
+/out
+/.npm-cache
+haptest-*.tgz
 /local.properties
 /.idea
 **/build

@@ -2,6 +2,7 @@ import { Note } from '../models/Note'
 import { DataService } from '../services/DataService'
 import { DateTimeFormatter } from '../utils/DateTimeFormatter'
 import { ThemeManager } from '../theme/Theme'
+import { DeviceUtils } from '../utils/DeviceUtils'
 import search from 'libsearch.so'
 
 interface NoteSearchItem {
@@ -160,7 +161,8 @@ struct SearchPage {
       }
       .width('100%')
       .height(56)
-      .padding({ left: 16, right: 16 })
+      .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('list') })
+      .padding({ left: DeviceUtils.getListSidePadding(), right: DeviceUtils.getListSidePadding() })
 
       if (this.showFilterPanel) {
         Column() {
@@ -243,10 +245,11 @@ struct SearchPage {
             })
         }
         .width('100%')
+        .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('list') })
         .padding(16)
         .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
         .borderRadius(4)
-        .margin({ left: 16, right: 16, bottom: 8 })
+        .margin({ left: DeviceUtils.getListSidePadding(), right: DeviceUtils.getListSidePadding(), bottom: 8 })
       }
 
       if (this.isLoading) {
@@ -353,11 +356,13 @@ struct SearchPage {
         }
         .layoutWeight(1)
         .width('100%')
-        .padding({ left: 12, right: 12 })
+        .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('list') })
+        .padding({ left: DeviceUtils.getListSidePadding(), right: DeviceUtils.getListSidePadding() })
       }
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }

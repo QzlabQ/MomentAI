@@ -2,6 +2,7 @@ import { Todo, TodoStatus } from '../models/Note'
 import { DataService } from '../services/DataService'
 import { DateTimeFormatter } from '../utils/DateTimeFormatter'
 import { ThemeManager } from '../theme/Theme'
+import { DeviceUtils } from '../utils/DeviceUtils'
 
 @Entry
 @ComponentV2
@@ -216,7 +217,8 @@ struct CompletedTodos {
         .padding({ left: 14 })
       }
       .width('100%')
-      .padding({ left: 20, right: 20, bottom: 18 })
+      .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('list') })
+      .padding({ left: DeviceUtils.getPageSidePadding(), right: DeviceUtils.getPageSidePadding(), bottom: 18 })
       .alignItems(VerticalAlign.Center)
 
       if (this.isLoading) {
@@ -246,11 +248,13 @@ struct CompletedTodos {
         }
         .layoutWeight(1)
         .width('100%')
-        .padding({ left: 16, right: 16 })
+        .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('list') })
+        .padding({ left: DeviceUtils.getListSidePadding(), right: DeviceUtils.getListSidePadding() })
       }
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }

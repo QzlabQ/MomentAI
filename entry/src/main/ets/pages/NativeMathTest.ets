@@ -1,4 +1,5 @@
 import { ThemeManager } from '../theme/Theme'
+import { DeviceUtils } from '../utils/DeviceUtils'
 import mathcalc from 'libmathcalc.so'
 
 /**
@@ -93,7 +94,8 @@ struct NativeMathTest {
           .padding({ left: 12 })
       }
       .width('100%')
-      .padding({ left: 20, bottom: 16, right: 20 })
+      .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('default') })
+      .padding({ left: DeviceUtils.getPageSidePadding(), bottom: 16, right: DeviceUtils.getPageSidePadding() })
 
       Scroll() {
         Column() {
@@ -217,14 +219,18 @@ struct NativeMathTest {
           }
         }
         .width('100%')
+        .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('default') })
         .padding({ bottom: 40 })
       }
       .layoutWeight(1)
+      .width('100%')
+      .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('default') })
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }

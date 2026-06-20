@@ -3,6 +3,7 @@ import { BusinessError } from '@kit.BasicServicesKit'
 import { DeepSeekMessage, DeepSeekRequest, DeepSeekResponse, DeepSeekChoice } from '../models/DeepSeek'
 import { ApiKeyService } from '../services/ApiKeyService'
 import { ThemeManager } from '../theme/Theme'
+import { DeviceUtils } from '../utils/DeviceUtils'
 
 @Entry
 @ComponentV2
@@ -154,7 +155,8 @@ struct DeepSeekChat {
           .padding({ left: 12 })
       }
       .width('100%')
-      .padding({ left: 20, bottom: 16, right: 20 })
+      .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('editor') })
+      .padding({ left: DeviceUtils.getPageSidePadding(), bottom: 16, right: DeviceUtils.getPageSidePadding() })
 
       Column() {
         if (this.responseText) {
@@ -205,12 +207,14 @@ struct DeepSeekChat {
         .padding(16)
       }
       .width('100%')
+      .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('editor') })
       .layoutWeight(1)
       .borderRadius(4)
-      .margin({ left: 16, right: 16, top: 8 })
+      .margin({ left: DeviceUtils.getListSidePadding(), right: DeviceUtils.getListSidePadding(), top: 8 })
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }

@@ -1,4 +1,5 @@
 import { ThemeManager } from '../theme/Theme'
+import { DeviceUtils } from '../utils/DeviceUtils'
 
 @Entry
 @ComponentV2
@@ -39,7 +40,8 @@ struct About {
           .padding({ left: 12 })
       }
       .width('100%')
-      .padding({ left: 20, bottom: 16, right: 20 })
+      .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('default') })
+      .padding({ left: DeviceUtils.getPageSidePadding(), bottom: 16, right: DeviceUtils.getPageSidePadding() })
 
       Column() {
         Text('Moment')
@@ -53,17 +55,19 @@ struct About {
           .fontColor(ThemeManager.getInstance().colors.textSecondary)
       }
       .width('100%')
+      .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('default') })
       .padding({ left: 24, right: 24, top: 28, bottom: 28 })
       .backgroundColor(ThemeManager.getInstance().colors.surface)
       .borderRadius(16)
       .border({ width: 1, color: ThemeManager.getInstance().colors.border })
-      .margin({ left: 20, right: 20, top: 8 })
+      .margin({ left: DeviceUtils.getPageSidePadding(), right: DeviceUtils.getPageSidePadding(), top: 8 })
 
       Blank()
         .layoutWeight(1)
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }

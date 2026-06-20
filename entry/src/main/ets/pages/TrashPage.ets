@@ -2,6 +2,7 @@ import { Note, Todo, TodoStatus } from '../models/Note'
 import { DataService } from '../services/DataService'
 import { DateTimeFormatter } from '../utils/DateTimeFormatter'
 import { ThemeManager } from '../theme/Theme'
+import { DeviceUtils } from '../utils/DeviceUtils'
 
 @Entry
 @ComponentV2
@@ -445,8 +446,9 @@ struct TrashPage {
           }
         }
         .width('100%')
+        .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('list') })
         .alignItems(VerticalAlign.Center)
-        .padding({ left: 20, bottom: 14, right: 20 })
+        .padding({ left: DeviceUtils.getPageSidePadding(), bottom: 14, right: DeviceUtils.getPageSidePadding() })
 
         if (!this.isNotesEditMode && !this.isTodosEditMode) {
           Row() {
@@ -459,7 +461,7 @@ struct TrashPage {
           .backgroundColor(ThemeManager.getInstance().colors.surface)
           .border({ width: 1, color: ThemeManager.getInstance().colors.border })
           .borderRadius(14)
-          .margin({ left: 20, bottom: 14 })
+          .margin({ left: DeviceUtils.getPageSidePadding(), bottom: 14 })
         }
 
         Tabs({ barPosition: BarPosition.Start, index: this.currentTab, controller: this.tabsController }) {
@@ -615,7 +617,8 @@ struct TrashPage {
               }
               .layoutWeight(1)
               .width('100%')
-              .padding({ left: 16, right: 16, bottom: this.isNotesEditMode ? 68 : 0 })
+              .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('list') })
+              .padding({ left: DeviceUtils.getListSidePadding(), right: DeviceUtils.getListSidePadding(), bottom: this.isNotesEditMode ? 68 : 0 })
             }
           }
           .tabBar(this.TabBarBuilder(0, '笔记'))
@@ -754,7 +757,8 @@ struct TrashPage {
               }
               .layoutWeight(1)
               .width('100%')
-              .padding({ left: 16, right: 16, bottom: this.isTodosEditMode ? 68 : 0 })
+              .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('list') })
+              .padding({ left: DeviceUtils.getListSidePadding(), right: DeviceUtils.getListSidePadding(), bottom: this.isTodosEditMode ? 68 : 0 })
               .scrollBar(BarState.Auto)
             }
           }
@@ -775,6 +779,7 @@ struct TrashPage {
       }
       .width('100%')
       .height('100%')
+      .alignItems(HorizontalAlign.Center)
       .backgroundColor(ThemeManager.getInstance().colors.bg)
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
 
@@ -856,6 +861,7 @@ struct TrashPage {
           .borderRadius({ topLeft: 12, topRight: 12 })
         }
         .width('100%')
+        .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('list') })
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
       }
     }

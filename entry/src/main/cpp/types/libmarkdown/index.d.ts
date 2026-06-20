@@ -10,6 +10,7 @@
  * - heading:  { t:"heading", l:1, i:[inline...] }
  * - paragraph:{ t:"paragraph", i:[inline...] }
  * - code:     { t:"code", c:"code content" }
+ * - math:     { t:"math", c:"latex content" }
  * - ul:       { t:"ul", items:[[inline...], ...] }
  * - ol:       { t:"ol", items:[[inline...], ...] }
  * - quote:    { t:"quote", blocks:[block...] }
@@ -23,6 +24,7 @@
  * - strike:   { t:"strike", c:"content" }
  * - code:     { t:"code", c:"content" }
  * - link:     { t:"link", c:"text", u:"url" }
+ * - math:     { t:"math", c:"latex content" }
  *
  * @param text Markdown 格式的文本
  * @returns JSON 字符串

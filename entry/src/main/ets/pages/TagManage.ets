@@ -1,5 +1,6 @@
 import { DataService } from '../services/DataService'
 import { ThemeManager } from '../theme/Theme'
+import { DeviceUtils } from '../utils/DeviceUtils'
 
 @Entry
 @ComponentV2
@@ -108,7 +109,8 @@ struct TagManage {
             .margin({ left: 4 })
         }
         .width('100%')
-        .padding({ left: 20, bottom: 16, right: 20 })
+        .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('default') })
+        .padding({ left: DeviceUtils.getPageSidePadding(), bottom: 16, right: DeviceUtils.getPageSidePadding() })
 
         Column() {
           Row() {
@@ -156,7 +158,8 @@ struct TagManage {
           .padding({ right: 60, top: 6 })
         }
         .width('100%')
-        .padding({ left: 20, right: 20, bottom: 16 })
+        .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('default') })
+        .padding({ left: DeviceUtils.getPageSidePadding(), right: DeviceUtils.getPageSidePadding(), bottom: 16 })
 
         if (this.isLoading) {
           Column() {
@@ -217,15 +220,17 @@ struct TagManage {
               }
             }, (tag: string) => tag)
           }
-          .columnsTemplate('1fr 1fr')
+          .columnsTemplate(DeviceUtils.isLargeScreen() ? '1fr 1fr 1fr' : '1fr 1fr')
           .columnsGap(8)
           .rowsGap(8)
-          .padding({ left: 20, right: 20, bottom: 20 })
+          .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('default') })
+          .padding({ left: DeviceUtils.getPageSidePadding(), right: DeviceUtils.getPageSidePadding(), bottom: 20 })
           .layoutWeight(1)
         }
       }
       .width('100%')
       .height('100%')
+      .alignItems(HorizontalAlign.Center)
       .backgroundColor(ThemeManager.getInstance().colors.bg)
       
       if (this.showDeleteConfirm) {
@@ -268,7 +273,8 @@ struct TagManage {
             }
             .width('100%')
           }
-          .width('85%')
+          .width(DeviceUtils.getDialogWidthPercent())
+          .constraintSize({ maxWidth: 520 })
           .padding(24)
           .backgroundColor(ThemeManager.getInstance().colors.surface)
           .borderRadius(16)

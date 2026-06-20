@@ -1,4 +1,5 @@
 import { ThemeManager } from '../theme/Theme'
+import { DeviceUtils } from '../utils/DeviceUtils'
 
 @Entry
 @ComponentV2
@@ -39,18 +40,17 @@ struct DeveloperFeatures {
           .padding({ left: 12 })
       }
       .width('100%')
-      .padding({ left: 20, bottom: 16, right: 20 })
+      .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('default') })
+      .padding({ left: DeviceUtils.getPageSidePadding(), bottom: 16, right: DeviceUtils.getPageSidePadding() })
 
       Column() {
         Row() {
-          Text('DeepSeek云端大模型调用')
+          Text('DeepSeek 云端大模型调用（仅供测试使用）')
             .fontSize(16)
             .fontColor(ThemeManager.getInstance().colors.textPrimary)
             .layoutWeight(1)
 
-          Text('>')
-            .fontSize(16)
-            .fontColor(ThemeManager.getInstance().colors.textTertiary)
+          this.RightArrow()
         }
         .width('100%')
         .padding({ left: 20, right: 20, top: 16, bottom: 16 })
@@ -73,9 +73,7 @@ struct DeveloperFeatures {
             .fontColor(ThemeManager.getInstance().colors.textPrimary)
             .layoutWeight(1)
 
-          Text('>')
-            .fontSize(16)
-            .fontColor(ThemeManager.getInstance().colors.textTertiary)
+          this.RightArrow()
         }
         .width('100%')
         .padding({ left: 20, right: 20, top: 16, bottom: 16 })
@@ -89,17 +87,36 @@ struct DeveloperFeatures {
         })
       }
       .width('100%')
+      .constraintSize({ maxWidth: DeviceUtils.getPageMaxWidth('default') })
       .backgroundColor(ThemeManager.getInstance().colors.surface)
       .borderRadius(16)
       .border({ width: 1, color: ThemeManager.getInstance().colors.border })
-      .margin({ left: 20, right: 20, top: 8 })
+      .margin({ left: DeviceUtils.getPageSidePadding(), right: DeviceUtils.getPageSidePadding(), top: 8 })
 
       Blank()
         .layoutWeight(1)
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeManager.getInstance().colors.bg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+  }
+
+  @Builder
+  RightArrow() {
+    Stack({ alignContent: Alignment.Center }) {
+      Polyline({ width: 8, height: 14 })
+        .points([[2, 2], [6, 7], [2, 12]])
+        .fillOpacity(0)
+        .stroke(ThemeManager.getInstance().colors.textTertiary)
+        .strokeWidth(2)
+        .strokeLineCap(LineCapStyle.Round)
+        .strokeLineJoin(LineJoinStyle.Round)
+        .width(8)
+        .height(14)
+    }
+    .width(24)
+    .height(24)
   }
 }
