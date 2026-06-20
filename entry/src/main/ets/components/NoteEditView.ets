@@ -13,6 +13,7 @@ export struct NoteEditView {
   @Require @Param noteId: string = ''
   @Require @Param isPreviewMode: boolean = false
   @Event onBack: () => void = () => {}
+  @Event onSaved: () => void = () => {}
 
   @Local note: Note = new Note()
   @Local isNew: boolean = true
@@ -242,6 +243,7 @@ export struct NoteEditView {
     // 如果是已有笔记且标题和内容都被清空，则移入回收站（保留原始内容）
     if (!this.isNew && !this.title.trim() && !this.content.trim()) {
       await DataService.getInstance().moveNoteToTrash(this.note.id)
+      this.onSaved()
       return
     }
 
@@ -278,6 +280,7 @@ export struct NoteEditView {
     }
 
     this.isSaving = false
+    this.onSaved()
   }
 
   toggleTag(tag: string): void {
@@ -324,6 +327,7 @@ export struct NoteEditView {
   async deleteNote() {
     if (!this.isNew) {
       await DataService.getInstance().moveNoteToTrash(this.note.id)
+      this.onSaved()
       this.toastMessage = '笔记已移入回收站'
       this.showToast = true
       setTimeout(() => {

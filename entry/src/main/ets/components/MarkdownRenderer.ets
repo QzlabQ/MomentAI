@@ -16,6 +16,8 @@ interface MarkdownBlock {
   i?: MarkdownInline[]        // 行内元素（标题、段落）
   items?: MarkdownInline[][]  // 列表项
   blocks?: MarkdownBlock[]    // 引用块子元素
+  headers?: MarkdownInline[][]
+  rows?: MarkdownInline[][][]
 }
 
 /**
@@ -70,6 +72,27 @@ struct MarkdownRenderer {
       if (item['blocks'] !== undefined) {
         block.blocks = this.convertBlocks(item['blocks'] as Record<string, Object>[])
       }
+      if (item['headers'] !== undefined) {
+        const headersArr = item['headers'] as Object[]
+        const headers: MarkdownInline[][] = []
+        for (const headerArr of headersArr) {
+          headers.push(this.convertInlines(headerArr as Record<string, Object>[]))
+        }
+        block.headers = headers
+      }
+      if (item['rows'] !== undefined) {
+        const rowsArr = item['rows'] as Object[]
+        const rows: MarkdownInline[][][] = []
+        for (const rowArr of rowsArr) {
+          const cells: MarkdownInline[][] = []
+          const cellArrs = rowArr as Object[]
+          for (const cellArr of cellArrs) {
+            cells.push(this.convertInlines(cellArr as Record<string, Object>[]))
+          }
+          rows.push(cells)
+        }
+        block.rows = rows
+      }
       result.push(block)
     }
     return result
@@ -103,6 +126,10 @@ struct MarkdownRenderer {
     }
   }
 
+  getTableWidth(block: MarkdownBlock): number {
+    return Math.max((block.headers?.length ?? 0) * 128, 128)
+  }
+
   build() {
     Column() {
       if (this.blocks.length === 0) {
@@ -119,6 +146,53 @@ struct MarkdownRenderer {
   }
 
   /** 渲染单个块级元素 */
+  @Builder renderInlineText(inlines: MarkdownInline[], keyPrefix: string, isHeader: boolean = false) {
+    Text() {
+      ForEach(inlines, (inline: MarkdownInline, i: number) => {
+        if (inline.t === 'code') {
+          Span(inline.c)
+            .fontColor(ThemeManager.getInstance().colors.danger)
+            .fontFamily('Courier New')
+            .fontSize(14)
+        } else if (inline.t === 'link') {
+          Span(inline.c)
+            .fontColor(ThemeManager.getInstance().colors.primary)
+            .decoration({
+              type: TextDecorationType.Underline,
+              color: ThemeManager.getInstance().colors.primary
+            })
+        } else {
+          Span(inline.c)
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
+            .fontWeight(isHeader || inline.t === 'bold' ? FontWeight.Bold : FontWeight.Normal)
+            .fontStyle(inline.t === 'italic' ? FontStyle.Italic : FontStyle.Normal)
+            .decoration({
+              type: inline.t === 'strike' ? TextDecorationType.LineThrough : TextDecorationType.None,
+              color: ThemeManager.getInstance().colors.textPrimary
+            })
+        }
+      }, (inline: MarkdownInline, i: number) => `${keyPrefix}-${i}`)
+    }
+    .fontSize(14)
+    .lineHeight(22)
+    .maxLines(2)
+    .textOverflow({ overflow: TextOverflow.Ellipsis })
+    .width('100%')
+  }
+
+  @Builder renderTableCell(inlines: MarkdownInline[], keyPrefix: string, isHeader: boolean) {
+    Column() {
+      this.renderInlineText(inlines, keyPrefix, isHeader)
+    }
+    .width(128)
+    .height(56)
+    .padding({ left: 10, right: 10, top: 8, bottom: 8 })
+    .backgroundColor(isHeader ? ThemeManager.getInstance().colors.surfaceSoft : ThemeManager.getInstance().colors.surface)
+    .border({ width: 1, color: ThemeManager.getInstance().colors.border })
+    .justifyContent(FlexAlign.Center)
+    .clip(true)
+  }
+
   @Builder renderBlock(block: MarkdownBlock, index: number) {
     if (block.t === 'heading') {
       Text() {
@@ -278,6 +352,31 @@ struct MarkdownRenderer {
       }
       .width('100%')
       .margin({ top: 4, bottom: 4 })
+
+    } else if (block.t === 'table') {
+      Scroll() {
+        Column() {
+          Row() {
+            ForEach(block.headers ?? [], (cell: MarkdownInline[], cellIndex: number) => {
+              this.renderTableCell(cell, `table-${index}-header-${cellIndex}`, true)
+            }, (cell: MarkdownInline[], cellIndex: number) => `table-${index}-header-${cellIndex}`)
+          }
+          .width(this.getTableWidth(block))
+
+          ForEach(block.rows ?? [], (row: MarkdownInline[][], rowIndex: number) => {
+            Row() {
+              ForEach(row, (cell: MarkdownInline[], cellIndex: number) => {
+                this.renderTableCell(cell, `table-${index}-${rowIndex}-${cellIndex}`, false)
+              }, (cell: MarkdownInline[], cellIndex: number) => `table-${index}-${rowIndex}-${cellIndex}`)
+            }
+            .width(this.getTableWidth(block))
+          }, (row: MarkdownInline[][], rowIndex: number) => `table-${index}-${rowIndex}`)
+        }
+        .width(this.getTableWidth(block))
+      }
+      .scrollable(ScrollDirection.Horizontal)
+      .width('100%')
+      .margin({ top: 8, bottom: 8 })
 
     } else if (block.t === 'quote') {
       Column() {

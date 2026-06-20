@@ -90,6 +90,11 @@ struct Index {
     this.isLoading = false
   }
 
+  async refreshAfterNoteSaved(): Promise<void> {
+    await this.loadData(true)
+    await this.loadTags()
+  }
+
   handleFabClick(): void {
     if (this.currentIndex === 0) {
       this.navigateToNewNote()
@@ -180,6 +185,9 @@ struct Index {
         NoteEditView({
           noteId: this.getNoteIdFromParam(param),
           isPreviewMode: false,
+          onSaved: () => {
+            this.refreshAfterNoteSaved()
+          },
           onBack: () => {
             this.navPathStack.pop()
           }
@@ -203,6 +211,7 @@ struct Index {
     if (this.isLargeScreen) {
       // 大屏：Navigation 多栏模式
       Navigation(this.navPathStack) {
+        Stack({ alignContent: Alignment.BottomEnd }) {
         // 左侧列表区域
         Column() {
           Tabs({ barPosition: BarPosition.Start, controller: this.tabsController, index: this.currentIndex }) {
@@ -262,9 +271,32 @@ struct Index {
         .width('100%')
         .height('100%')
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+          if (!(this.currentIndex === 0 && this.isNotesEditMode)) {
+            Button() {
+              Text('+')
+                .fontSize(24)
+                .fontWeight(FontWeight.Medium)
+            }
+            .width(56)
+            .height(56)
+            .type(ButtonType.Circle)
+            .backgroundColor(ThemeManager.getInstance().colors.primary)
+            .margin({ right: 24, bottom: 112 })
+            .transition(TransitionEffect.scale({ x: 0, y: 0 }).combine(
+              TransitionEffect.rotate({ angle: 90 })
+            ).animation({ duration: 300, curve: Curve.EaseInOut }))
+            .onClick(() => {
+              this.handleFabClick()
+            })
+          }
+        }
+        .width('100%')
+        .height('100%')
       }
       .navDestination(this.PageMap)
       .mode(NavigationMode.Split)
+      .navBarWidthRange([360, 520])
+      .minContentWidth(420)
       .hideTitleBar(true)
       .width('100%')
       .height('100%')
@@ -296,6 +328,9 @@ struct Index {
                 },
                 onOpenTrash: () => {
                   this.openTrashPage()
+                },
+                onNavigateToNote: (noteId: string) => {
+                  this.navigateToNote(noteId)
                 }
               })
             }
@@ -316,6 +351,9 @@ struct Index {
                 },
                 onOpenTrash: () => {
                   this.openTrashPageWithTodoTab()
+                },
+                onNavigateToTodo: (todoId: string) => {
+                  this.navigateToTodo(todoId)
                 }
               })
             }
@@ -724,10 +762,6 @@ struct NotesPage {
               Text('★')
                 .fontSize(16)
                 .fontColor(ThemeManager.getInstance().colors.warning)
-              Text('收藏夹')
-                .fontSize(14)
-                .fontColor(ThemeManager.getInstance().colors.textPrimary)
-                .margin({ left: 6 })
             }
           }
           .type(ButtonType.Normal)
@@ -1983,6 +2017,25 @@ struct TodoPage {
       .width('100%')
       .margin({ bottom: 4 })
 
+      // 日期网格
+      Stack({ alignContent: Alignment.TopStart }) {
+        Row() {
+          this.CalendarMonthGrid(-1)
+          this.CalendarMonthGrid(0)
+          this.CalendarMonthGrid(1)
+        }
+        .width(this.calendarViewportWidth * 3)
+        .translate({ x: -this.calendarViewportWidth + this.calendarSlideX })
+      }
+      .width('100%')
+      .clip(true)
+      .onAreaChange((oldValue: Area, newValue: Area) => {
+        const width = newValue.width as number
+        if (width > 0 && width !== this.calendarViewportWidth) {
+          this.calendarViewportWidth = width
+        }
+      })
+
       // 图例
       Row({ space: 16 }) {
         Row({ space: 5 }) {
@@ -2006,25 +2059,7 @@ struct TodoPage {
       }
       .width('100%')
       .justifyContent(FlexAlign.Center)
-      .margin({ bottom: 8 })
-
-      Stack({ alignContent: Alignment.TopStart }) {
-        Row() {
-          this.CalendarMonthGrid(-1)
-          this.CalendarMonthGrid(0)
-          this.CalendarMonthGrid(1)
-        }
-        .width(this.calendarViewportWidth * 3)
-        .translate({ x: -this.calendarViewportWidth + this.calendarSlideX })
-      }
-      .width('100%')
-      .clip(true)
-      .onAreaChange((oldValue: Area, newValue: Area) => {
-        const width = newValue.width as number
-        if (width > 0 && width !== this.calendarViewportWidth) {
-          this.calendarViewportWidth = width
-        }
-      })
+      .margin({ top: 8 })
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 8, bottom: 8 })

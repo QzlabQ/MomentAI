@@ -13,6 +13,7 @@
  * - ul:       { t:"ul", items:[[inline...], ...] }
  * - ol:       { t:"ol", items:[[inline...], ...] }
  * - quote:    { t:"quote", blocks:[block...] }
+ * - table:    { t:"table", headers:[[inline...], ...], rows:[[[inline...], ...], ...] }
  * - hr:       { t:"hr" }
  *
  * inline 元素格式：

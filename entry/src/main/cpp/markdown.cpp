@@ -88,6 +88,8 @@ struct Block {
     std::vector<InlineNode> inlines;              // 标题/段落的行内元素
     std::vector<std::vector<InlineNode>> items;   // 列表项的行内元素数组
     std::vector<Block> children;                  // 引用块的子块
+    std::vector<std::vector<InlineNode>> tableHeaders;
+    std::vector<std::vector<std::vector<InlineNode>>> tableRows;
 };
 
 // ==================== 行内解析 ====================
@@ -342,6 +344,101 @@ static bool isBlockquoteLine(const std::string& line, std::string& content)
     return false;
 }
 
+static bool hasUnescapedPipe(const std::string& line)
+{
+    bool escaped = false;
+    for (char ch : line) {
+        if (escaped) {
+            escaped = false;
+            continue;
+        }
+        if (ch == '\\') {
+            escaped = true;
+            continue;
+        }
+        if (ch == '|') {
+            return true;
+        }
+    }
+    return false;
+}
+
+static std::vector<std::string> splitTableCells(const std::string& line)
+{
+    std::string t = trim(line);
+    if (!t.empty() && t.front() == '|') {
+        t.erase(0, 1);
+    }
+    if (!t.empty() && t.back() == '|') {
+        t.pop_back();
+    }
+
+    std::vector<std::string> cells;
+    std::string current;
+    bool escaped = false;
+    for (char ch : t) {
+        if (escaped) {
+            current += ch;
+            escaped = false;
+            continue;
+        }
+        if (ch == '\\') {
+            escaped = true;
+            continue;
+        }
+        if (ch == '|') {
+            cells.push_back(trim(current));
+            current.clear();
+        } else {
+            current += ch;
+        }
+    }
+    cells.push_back(trim(current));
+    return cells;
+}
+
+static bool isTableSeparatorLine(const std::string& line, size_t expectedColumns)
+{
+    if (!hasUnescapedPipe(line)) {
+        return false;
+    }
+
+    std::vector<std::string> cells = splitTableCells(line);
+    if (cells.size() < 2 || (expectedColumns > 0 && cells.size() != expectedColumns)) {
+        return false;
+    }
+
+    for (const std::string& cell : cells) {
+        std::string t = trim(cell);
+        if (t.empty()) {
+            return false;
+        }
+
+        size_t start = 0;
+        size_t end = t.size();
+        if (t[start] == ':') {
+            start++;
+        }
+        if (end > start && t[end - 1] == ':') {
+            end--;
+        }
+        if (end <= start) {
+            return false;
+        }
+        for (size_t i = start; i < end; i++) {
+            if (t[i] != '-') {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+static bool isTableHeaderLine(const std::string& line)
+{
+    return hasUnescapedPipe(line) && splitTableCells(line).size() >= 2;
+}
+
 /**
  * 解析 Markdown 文本为块级元素数组。
  */
@@ -407,6 +504,32 @@ static std::vector<Block> parseBlocks(const std::string& markdown)
         }
 
         // 引用块
+        if (i + 1 < lineCount && isTableHeaderLine(line)) {
+            std::vector<std::string> headerCells = splitTableCells(line);
+            if (isTableSeparatorLine(lines[i + 1], headerCells.size())) {
+                Block b;
+                b.type = "table";
+                for (const std::string& cell : headerCells) {
+                    b.tableHeaders.push_back(parseInlines(cell));
+                }
+
+                i += 2;
+                while (i < lineCount && !trim(lines[i]).empty() && hasUnescapedPipe(lines[i])) {
+                    std::vector<std::string> rowCells = splitTableCells(lines[i]);
+                    std::vector<std::vector<InlineNode>> row;
+                    for (size_t col = 0; col < headerCells.size(); col++) {
+                        std::string cell = col < rowCells.size() ? rowCells[col] : "";
+                        row.push_back(parseInlines(cell));
+                    }
+                    b.tableRows.push_back(row);
+                    i++;
+                }
+
+                blocks.push_back(b);
+                continue;
+            }
+        }
+
         std::string quoteContent;
         if (isBlockquoteLine(line, quoteContent)) {
             std::string quoteText = quoteContent;
@@ -496,11 +619,14 @@ static std::vector<Block> parseBlocks(const std::string& markdown)
             }
             // 如果下一行是特殊块的开头，则段落结束
             std::string dummy;
+            bool nextIsTable = i + 1 < lineCount && isTableHeaderLine(nextLine) &&
+                isTableSeparatorLine(lines[i + 1], splitTableCells(nextLine).size());
             if (isCodeFence(nextLine, dummy) || isHorizontalRule(nextLine) ||
                 getHeadingLevel(nextLine) > 0 ||
                 isUnorderedListItem(nextLine, dummy) ||
                 isOrderedListItem(nextLine, dummy) ||
-                isBlockquoteLine(nextLine, dummy)) {
+                isBlockquoteLine(nextLine, dummy) ||
+                nextIsTable) {
                 break;
             }
             paraText += "\n" + nextLine;
@@ -540,6 +666,28 @@ static std::string inlinesToJson(const std::vector<InlineNode>& nodes)
 /** 将块级元素序列化为 JSON（前向声明，因为引用块会递归调用） */
 static std::string blocksToJson(const std::vector<Block>& blocks);
 
+static std::string inlineRowsToJson(const std::vector<std::vector<InlineNode>>& rows)
+{
+    std::string result = "[";
+    for (size_t i = 0; i < rows.size(); i++) {
+        if (i > 0) result += ",";
+        result += inlinesToJson(rows[i]);
+    }
+    result += "]";
+    return result;
+}
+
+static std::string tableRowsToJson(const std::vector<std::vector<std::vector<InlineNode>>>& rows)
+{
+    std::string result = "[";
+    for (size_t i = 0; i < rows.size(); i++) {
+        if (i > 0) result += ",";
+        result += inlineRowsToJson(rows[i]);
+    }
+    result += "]";
+    return result;
+}
+
 /** 将单个块级元素序列化为 JSON */
 static std::string blockToJson(const Block& b)
 {
@@ -567,6 +715,9 @@ static std::string blockToJson(const Block& b)
         result += "]";
     } else if (b.type == "quote") {
         result += "\"t\":\"quote\",\"blocks\":" + blocksToJson(b.children);
+    } else if (b.type == "table") {
+        result += "\"t\":\"table\",\"headers\":" + inlineRowsToJson(b.tableHeaders);
+        result += ",\"rows\":" + tableRowsToJson(b.tableRows);
     } else if (b.type == "hr") {
         result += "\"t\":\"hr\"";
     }
