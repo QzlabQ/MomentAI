@@ -1,7 +1,7 @@
 import { http } from '@kit.NetworkKit'
 import { BusinessError } from '@kit.BasicServicesKit'
 import { DeepSeekMessage, DeepSeekRequest, DeepSeekResponse, DeepSeekChoice } from '../models/DeepSeek'
-import { DEEPSEEK_API_KEY } from '../config/ApiConfig.generated'
+import { ApiKeyService } from '../services/ApiKeyService'
 import { ThemeManager } from '../theme/Theme'
 
 @Entry
@@ -11,11 +11,14 @@ struct DeepSeekChat {
   @Local inputText: string = ''
   @Local responseText: string = ''
   @Local isLoading: boolean = false
-  
-  private API_KEY: string = DEEPSEEK_API_KEY
+
   private SYSTEM_PROMPT: string = ''
   private MODEL: string = 'deepseek-v4-flash'
   private API_URL: string = 'https://api.deepseek.com/chat/completions'
+
+  private get API_KEY(): string {
+    return ApiKeyService.getInstance().getApiKey()
+  }
 
   onPageShow() {
     this.uiContext = this.getUIContext()
@@ -27,7 +30,7 @@ struct DeepSeekChat {
     }
 
     if (!this.API_KEY) {
-      this.responseText = '请先在代码中配置API_KEY'
+      this.responseText = '请先在设置中配置API_KEY'
       return
     }
 

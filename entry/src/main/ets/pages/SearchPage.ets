@@ -2,6 +2,13 @@ import { Note } from '../models/Note'
 import { DataService } from '../services/DataService'
 import { DateTimeFormatter } from '../utils/DateTimeFormatter'
 import { ThemeManager } from '../theme/Theme'
+import search from 'libsearch.so'
+
+interface NoteSearchItem {
+  id: string
+  title: string
+  content: string
+}
 
 @Entry
 @ComponentV2
@@ -13,6 +20,7 @@ struct SearchPage {
   @Local startDate: Date = new Date(2000, 0, 1)
   @Local endDate: Date = new Date(2100, 0, 1)
   @Local useDateFilter: boolean = false
+  @Local cppSearchResults: string[] = []
   private uiContext: UIContext | null = null
 
   async aboutToAppear() {
@@ -55,11 +63,25 @@ struct SearchPage {
     if (!this.searchKeyword.trim()) {
       return []
     }
-    const keyword = this.searchKeyword.trim().toLowerCase()
-    let filtered = this.notes.filter(note => 
-      note.title.toLowerCase().includes(keyword) || 
-      note.content.toLowerCase().includes(keyword)
-    )
+    const keyword = this.searchKeyword.trim()
+
+    // 构建笔记 JSON 数组供 C++ 搜索
+    const notesJsonArray: NoteSearchItem[] = this.notes.map(note => {
+      const item: NoteSearchItem = {
+        id: note.id,
+        title: note.title,
+        content: note.content
+      }
+      return item
+    })
+    const notesJson: string = JSON.stringify(notesJsonArray)
+
+    // 调用 C++ 搜索模块
+    const resultJson: string = search.searchNotes(notesJson, keyword)
+    const matchedIds: string[] = JSON.parse(resultJson) as string[]
+
+    // 根据匹配的 ID 过滤笔记
+    let filtered = this.notes.filter(note => matchedIds.includes(note.id))
 
     if (this.useDateFilter) {
       const startTimestamp = this.startDate.getTime()

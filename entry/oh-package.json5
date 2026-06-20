@@ -8,7 +8,9 @@
   "dependencies": {},
   "devDependencies": {
     "@types/libmathcalc.so": "file:./src/main/cpp/types/libmathcalc",
-    "@types/libmarkdown.so": "file:./src/main/cpp/types/libmarkdown"
+    "@types/libmarkdown.so": "file:./src/main/cpp/types/libmarkdown",
+    "@types/libsecurestore.so": "file:./src/main/cpp/types/libsecurestore",
+    "@types/libsearch.so": "file:./src/main/cpp/types/libsearch"
   }
 }
 

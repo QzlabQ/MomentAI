@@ -1,0 +1,6 @@
+{
+  "name": "@types/libsecurestore.so",
+  "description": "Secure store type declarations",
+  "version": "1.0.0",
+  "main": "index.d.ts"
+}

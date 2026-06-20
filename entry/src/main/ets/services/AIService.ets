@@ -1,10 +1,9 @@
 import { http } from '@kit.NetworkKit'
 import { DeepSeekMessage, DeepSeekRequest, DeepSeekResponse, DeepSeekChoice } from '../models/DeepSeek'
-import { DEEPSEEK_API_KEY } from '../config/ApiConfig.generated'
+import { ApiKeyService } from './ApiKeyService'
 
 export class AIService {
   private static instance: AIService
-  private API_KEY: string = DEEPSEEK_API_KEY
   private API_URL: string = 'https://api.deepseek.com/chat/completions'
   private MODEL: string = 'deepseek-v4-flash'
 
@@ -15,6 +14,14 @@ export class AIService {
       AIService.instance = new AIService()
     }
     return AIService.instance
+  }
+
+  /**
+   * 获取当前生效的 API Key
+   * 优先使用用户自定义 Key，未配置时使用默认 Key
+   */
+  private get API_KEY(): string {
+    return ApiKeyService.getInstance().getApiKey()
   }
 
   async generateAutoTags(title: string, content: string, todoTexts: string[], existingTags: string[]): Promise<string[]> {

@@ -1,4 +1,5 @@
 import { DataService } from '../services/DataService'
+import { ApiKeyService } from '../services/ApiKeyService'
 import { ThemeManager, ThemeType, getThemePrimaryColor } from '../theme/Theme'
 
 @Entry
@@ -6,10 +7,15 @@ import { ThemeManager, ThemeType, getThemePrimaryColor } from '../theme/Theme'
 struct Settings {
   private uiContext: UIContext | null = null
   @Local selectedTheme: ThemeType = ThemeType.BLUE
+  @Local showApiKeyInput: boolean = false
+  @Local apiKeyInput: string = ''
+  @Local hasCustomApiKey: boolean = false
+  @Local apiKeyStatusMessage: string = ''
 
   onPageShow() {
     this.uiContext = this.getUIContext()
     this.selectedTheme = ThemeManager.getInstance().getType()
+    this.hasCustomApiKey = ApiKeyService.getInstance().hasCustomKey()
   }
 
   async selectTheme(theme: ThemeType) {
@@ -19,6 +25,33 @@ struct Settings {
     this.selectedTheme = theme
     ThemeManager.getInstance().applyTheme(theme)
     await DataService.getInstance().saveTheme(theme)
+  }
+
+  async saveApiKey() {
+    const key = this.apiKeyInput.trim()
+    if (!key) {
+      this.apiKeyStatusMessage = '请输入API Key'
+      return
+    }
+    if (!ApiKeyService.getInstance().validateApiKey(key)) {
+      this.apiKeyStatusMessage = 'API Key格式不正确（应以sk-开头）'
+      return
+    }
+    await ApiKeyService.getInstance().saveApiKey(key)
+    this.hasCustomApiKey = true
+    this.showApiKeyInput = false
+    this.apiKeyInput = ''
+    this.apiKeyStatusMessage = 'API Key已保存'
+    setTimeout(() => { this.apiKeyStatusMessage = '' }, 2000)
+  }
+
+  async clearApiKey() {
+    await ApiKeyService.getInstance().clearApiKey()
+    this.hasCustomApiKey = false
+    this.showApiKeyInput = false
+    this.apiKeyInput = ''
+    this.apiKeyStatusMessage = '已清除自定义API Key，将使用默认Key'
+    setTimeout(() => { this.apiKeyStatusMessage = '' }, 2000)
   }
 
   build() {
@@ -78,6 +111,100 @@ struct Settings {
       .border({ width: 1, color: ThemeManager.getInstance().colors.border })
       .backgroundColor(ThemeManager.getInstance().colors.surface)
       .margin({ left: 20, right: 20, top: 8 })
+
+      // DeepSeek API Key 配置
+      Column() {
+        Row() {
+          Text('DeepSeek API Key')
+            .fontSize(16)
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
+            .layoutWeight(1)
+
+          if (this.hasCustomApiKey) {
+            Text('已配置')
+              .fontSize(13)
+              .fontColor(ThemeManager.getInstance().colors.primary)
+              .margin({ right: 8 })
+          }
+
+          Text(this.showApiKeyInput ? '▼' : '▶')
+            .fontSize(14)
+            .fontColor(ThemeManager.getInstance().colors.textTertiary)
+        }
+        .width('100%')
+        .height(56)
+        .padding({ left: 20, right: 20 })
+        .onClick(() => {
+          this.showApiKeyInput = !this.showApiKeyInput
+        })
+
+        if (this.showApiKeyInput) {
+          Divider()
+            .color(ThemeManager.getInstance().colors.border)
+            .margin({ left: 20, right: 20 })
+
+          Column({ space: 12 }) {
+            Text('配置自定义API Key后，所有AI功能将使用您的Key。未配置时使用默认Key。')
+              .fontSize(13)
+              .fontColor(ThemeManager.getInstance().colors.textSecondary)
+              .width('100%')
+
+            TextInput({ text: this.apiKeyInput, placeholder: '输入API Key (sk-...)' })
+              .fontSize(15)
+              .width('100%')
+              .height(44)
+              .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
+              .borderRadius(8)
+              .padding({ left: 12, right: 12 })
+              .type(InputType.Normal)
+              .onChange((value: string) => {
+                this.apiKeyInput = value
+              })
+
+            Row({ space: 12 }) {
+              Button('保存')
+                .fontSize(15)
+                .fontColor(Color.White)
+                .backgroundColor(ThemeManager.getInstance().colors.primary)
+                .borderRadius(8)
+                .height(40)
+                .layoutWeight(1)
+                .onClick(() => {
+                  this.saveApiKey()
+                })
+
+              if (this.hasCustomApiKey) {
+                Button('清除')
+                  .fontSize(15)
+                  .fontColor(ThemeManager.getInstance().colors.danger)
+                  .backgroundColor(Color.Transparent)
+                  .border({ width: 1, color: ThemeManager.getInstance().colors.danger })
+                  .borderRadius(8)
+                  .height(40)
+                  .layoutWeight(1)
+                  .onClick(() => {
+                    this.clearApiKey()
+                  })
+              }
+            }
+            .width('100%')
+
+            if (this.apiKeyStatusMessage) {
+              Text(this.apiKeyStatusMessage)
+                .fontSize(13)
+                .fontColor(ThemeManager.getInstance().colors.primary)
+                .width('100%')
+            }
+          }
+          .width('100%')
+          .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+        }
+      }
+      .width('100%')
+      .borderRadius(14)
+      .border({ width: 1, color: ThemeManager.getInstance().colors.border })
+      .backgroundColor(ThemeManager.getInstance().colors.surface)
+      .margin({ left: 20, right: 20, top: 10 })
 
       Column() {
         Row() {

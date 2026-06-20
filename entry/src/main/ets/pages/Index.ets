@@ -2,6 +2,17 @@ import { Note, Todo, TodoStatus, RepeatType } from '../models/Note'
 import { DataService } from '../services/DataService'
 import { DateTimeFormatter } from '../utils/DateTimeFormatter'
 import { ThemeManager } from '../theme/Theme'
+import { DeviceUtils } from '../utils/DeviceUtils'
+import { NoteEditView } from '../components/NoteEditView'
+import { TodoEditView } from '../components/TodoEditView'
+
+interface NoteEditParam {
+  noteId: string
+}
+
+interface TodoEditParam {
+  todoId: string
+}
 
 @Entry
 @ComponentV2
@@ -18,6 +29,8 @@ struct Index {
   @Local todoToDelete: Todo | null = null
   private uiContext: UIContext | null = null
   private tabsController: TabsController = new TabsController()
+  @Local isLargeScreen: boolean = false
+  private navPathStack: NavPathStack = new NavPathStack()
 
   onBackPress(): boolean {
     // 处理笔记页面的编辑模式和菜单
@@ -43,6 +56,7 @@ struct Index {
 
   async aboutToAppear() {
     this.uiContext = this.getUIContext()
+    this.isLargeScreen = DeviceUtils.isLargeScreen()
     const hostContext = this.uiContext?.getHostContext()
     if (hostContext) {
       await DataService.getInstance().init(hostContext)
@@ -77,20 +91,10 @@ struct Index {
   }
 
   handleFabClick(): void {
-    if (this.uiContext) {
-      if (this.currentIndex === 0) {
-        this.uiContext.getRouter().pushUrl({
-          url: 'pages/NoteEdit'
-        }).catch(() => {
-          // TODO: Implement error handling.
-        })
-      } else {
-        this.uiContext.getRouter().pushUrl({
-          url: 'pages/TodoEdit'
-        }).catch(() => {
-          // TODO: Implement error handling.
-        })
-      }
+    if (this.currentIndex === 0) {
+      this.navigateToNewNote()
+    } else {
+      this.navigateToNewTodo()
     }
   }
 
@@ -115,162 +119,314 @@ struct Index {
     }
   }
 
-  build() {
-    Stack({ alignContent: Alignment.BottomEnd }) {
-      Column() {
-        Tabs({ barPosition: BarPosition.Start, controller: this.tabsController, index: this.currentIndex }) {
-          TabContent() {
-            NotesPage({
-              notes: this.notes,
-              tags: this.tags,
-              isLoading: this.isLoading,
-              isEditMode: this.isNotesEditMode,
-              selectedNoteIds: this.selectedNoteIds,
-              showMenu: this.showNotesMenu,
-              onNotesChange: (newNotes) => {
-                this.notes = newNotes
-              },
-              onEditModeChange: (isEditMode) => {
-                this.isNotesEditMode = isEditMode
-              },
-              onSelectedNoteIdsChange: (ids) => {
-                this.selectedNoteIds = ids
-              },
-              onShowMenuChange: (show) => {
-                this.showNotesMenu = show
-              },
-              onOpenTrash: () => {
-                this.openTrashPage()
-              }
-            })
-          }
+  navigateToNote(noteId: string): void {
+    if (this.isLargeScreen && this.navPathStack) {
+      const param: NoteEditParam = { noteId: noteId }
+      this.navPathStack.pushPath(new NavPathInfo('NoteEdit', param))
+    } else if (this.uiContext) {
+      const params: NoteEditParam = { noteId: noteId }
+      this.uiContext.getRouter().pushUrl({
+        url: 'pages/NoteEdit',
+        params: params
+      }).catch(() => {})
+    }
+  }
 
-          TabContent() {
-            TodoPage({
-              todos: this.todos,
-              showDeleteConfirm: this.showTodoDeleteConfirm,
-              todoToDelete: this.todoToDelete,
-              onTodosChange: (newTodos) => {
-                this.todos = newTodos
-              },
-              onShowDeleteConfirmChange: (show) => {
-                this.showTodoDeleteConfirm = show
-              },
-              onTodoToDeleteChange: (todo) => {
-                this.todoToDelete = todo
-              },
-              onOpenTrash: () => {
-                this.openTrashPageWithTodoTab()
-              }
-            })
+  navigateToNewNote(): void {
+    if (this.isLargeScreen && this.navPathStack) {
+      const param: NoteEditParam = { noteId: '' }
+      this.navPathStack.pushPath(new NavPathInfo('NoteEdit', param))
+    } else if (this.uiContext) {
+      this.uiContext.getRouter().pushUrl({ url: 'pages/NoteEdit' }).catch(() => {})
+    }
+  }
+
+  navigateToTodo(todoId: string): void {
+    if (this.isLargeScreen && this.navPathStack) {
+      const param: TodoEditParam = { todoId: todoId }
+      this.navPathStack.pushPath(new NavPathInfo('TodoEdit', param))
+    } else if (this.uiContext) {
+      const params: TodoEditParam = { todoId: todoId }
+      this.uiContext.getRouter().pushUrl({
+        url: 'pages/TodoEdit',
+        params: params
+      }).catch(() => {})
+    }
+  }
+
+  navigateToNewTodo(): void {
+    if (this.isLargeScreen && this.navPathStack) {
+      const param: TodoEditParam = { todoId: '' }
+      this.navPathStack.pushPath(new NavPathInfo('TodoEdit', param))
+    } else if (this.uiContext) {
+      this.uiContext.getRouter().pushUrl({ url: 'pages/TodoEdit' }).catch(() => {})
+    }
+  }
+
+  getNoteIdFromParam(param: object): string {
+    const p = param as NoteEditParam
+    return p?.noteId ?? ''
+  }
+
+  getTodoIdFromParam(param: object): string {
+    const p = param as TodoEditParam
+    return p?.todoId ?? ''
+  }
+
+  @Builder
+  PageMap(name: string, param: object) {
+    if (name === 'NoteEdit') {
+      NavDestination() {
+        NoteEditView({
+          noteId: this.getNoteIdFromParam(param),
+          isPreviewMode: false,
+          onBack: () => {
+            this.navPathStack.pop()
           }
-        }
-        .onChange((index: number) => {
-          this.currentIndex = index
-          DataService.getInstance().saveCurrentTab(index)
         })
-        .width('100%')
-        .layoutWeight(1)
-        .barMode(BarMode.Fixed)
-        .barHeight(0)
-        .scrollable(true)
-        .animationDuration(300)
+      }
+      .hideTitleBar(true)
+    } else if (name === 'TodoEdit') {
+      NavDestination() {
+        TodoEditView({
+          todoId: this.getTodoIdFromParam(param),
+          onBack: () => {
+            this.navPathStack.pop()
+          }
+        })
+      }
+      .hideTitleBar(true)
+    }
+  }
 
-        Divider()
-          .color(ThemeManager.getInstance().colors.border)
-          .strokeWidth(1)
+  build() {
+    if (this.isLargeScreen) {
+      // 大屏：Navigation 多栏模式
+      Navigation(this.navPathStack) {
+        // 左侧列表区域
+        Column() {
+          Tabs({ barPosition: BarPosition.Start, controller: this.tabsController, index: this.currentIndex }) {
+            TabContent() {
+              NotesPage({
+                notes: this.notes,
+                tags: this.tags,
+                isLoading: this.isLoading,
+                isEditMode: this.isNotesEditMode,
+                selectedNoteIds: this.selectedNoteIds,
+                showMenu: this.showNotesMenu,
+                onNotesChange: (newNotes) => { this.notes = newNotes },
+                onEditModeChange: (isEditMode) => { this.isNotesEditMode = isEditMode },
+                onSelectedNoteIdsChange: (ids) => { this.selectedNoteIds = ids },
+                onShowMenuChange: (show) => { this.showNotesMenu = show },
+                onOpenTrash: () => { this.openTrashPage() },
+                onNavigateToNote: (noteId: string) => { this.navigateToNote(noteId) }
+              })
+            }
+            TabContent() {
+              TodoPage({
+                todos: this.todos,
+                showDeleteConfirm: this.showTodoDeleteConfirm,
+                todoToDelete: this.todoToDelete,
+                onTodosChange: (newTodos) => { this.todos = newTodos },
+                onShowDeleteConfirmChange: (show) => { this.showTodoDeleteConfirm = show },
+                onTodoToDeleteChange: (todo) => { this.todoToDelete = todo },
+                onOpenTrash: () => { this.openTrashPageWithTodoTab() },
+                onNavigateToTodo: (todoId: string) => { this.navigateToTodo(todoId) }
+              })
+            }
+          }
+          .onChange((index: number) => {
+            this.currentIndex = index
+            DataService.getInstance().saveCurrentTab(index)
+          })
+          .width('100%')
+          .layoutWeight(1)
+          .barMode(BarMode.Fixed)
+          .barHeight(0)
+          .scrollable(true)
+          .animationDuration(300)
 
-        Row() {
-          this.TabBarBuilder(0, '笔记', $r('app.media.note'))
-          this.TabBarBuilder(1, '待办', $r('app.media.to_do'))
+          Divider()
+            .color(ThemeManager.getInstance().colors.border)
+            .strokeWidth(1)
+
+          Row() {
+            this.TabBarBuilder(0, '笔记', $r('app.media.note'))
+            this.TabBarBuilder(1, '待办', $r('app.media.to_do'))
+          }
+          .width('100%')
+          .height(64)
+          .backgroundColor(ThemeManager.getInstance().colors.surface)
+          .borderRadius({ topLeft: 12, topRight: 12 })
         }
         .width('100%')
-        .height(64)
-        .backgroundColor(ThemeManager.getInstance().colors.surface)
-        .borderRadius({ topLeft: 12, topRight: 12 })
-        
+        .height('100%')
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      }
+      .navDestination(this.PageMap)
+      .mode(NavigationMode.Split)
+      .hideTitleBar(true)
+      .width('100%')
+      .height('100%')
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+    } else {
+      // 小屏：原有布局
+      Stack({ alignContent: Alignment.BottomEnd }) {
+        Column() {
+          Tabs({ barPosition: BarPosition.Start, controller: this.tabsController, index: this.currentIndex }) {
+            TabContent() {
+              NotesPage({
+                notes: this.notes,
+                tags: this.tags,
+                isLoading: this.isLoading,
+                isEditMode: this.isNotesEditMode,
+                selectedNoteIds: this.selectedNoteIds,
+                showMenu: this.showNotesMenu,
+                onNotesChange: (newNotes) => {
+                  this.notes = newNotes
+                },
+                onEditModeChange: (isEditMode) => {
+                  this.isNotesEditMode = isEditMode
+                },
+                onSelectedNoteIdsChange: (ids) => {
+                  this.selectedNoteIds = ids
+                },
+                onShowMenuChange: (show) => {
+                  this.showNotesMenu = show
+                },
+                onOpenTrash: () => {
+                  this.openTrashPage()
+                }
+              })
+            }
+
+            TabContent() {
+              TodoPage({
+                todos: this.todos,
+                showDeleteConfirm: this.showTodoDeleteConfirm,
+                todoToDelete: this.todoToDelete,
+                onTodosChange: (newTodos) => {
+                  this.todos = newTodos
+                },
+                onShowDeleteConfirmChange: (show) => {
+                  this.showTodoDeleteConfirm = show
+                },
+                onTodoToDeleteChange: (todo) => {
+                  this.todoToDelete = todo
+                },
+                onOpenTrash: () => {
+                  this.openTrashPageWithTodoTab()
+                }
+              })
+            }
+          }
+          .onChange((index: number) => {
+            this.currentIndex = index
+            DataService.getInstance().saveCurrentTab(index)
+          })
+          .width('100%')
+          .layoutWeight(1)
+          .barMode(BarMode.Fixed)
+          .barHeight(0)
+          .scrollable(true)
+          .animationDuration(300)
+
+          Divider()
+            .color(ThemeManager.getInstance().colors.border)
+            .strokeWidth(1)
+
+          Row() {
+            this.TabBarBuilder(0, '笔记', $r('app.media.note'))
+            this.TabBarBuilder(1, '待办', $r('app.media.to_do'))
+          }
+          .width('100%')
+          .height(64)
+          .backgroundColor(ThemeManager.getInstance().colors.surface)
+          .borderRadius({ topLeft: 12, topRight: 12 })
+          
+        }
+        .width('100%')
+        .height('100%')
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+
+        // 编辑状态显示删除按钮
+        if (this.currentIndex === 0 && this.isNotesEditMode) {
+          Button() {
+            Image($r('app.media.delete_white'))
+              .width(24)
+              .height(24)
+          }
+          .width(56)
+          .height(56)
+          .type(ButtonType.Circle)
+          .backgroundColor(this.selectedNoteIds.length > 0 ? ThemeManager.getInstance().colors.danger : ThemeManager.getInstance().colors.border)
+          
+          .margin({ right: 24, bottom: 112 })
+          .enabled(this.selectedNoteIds.length > 0)
+          .transition(TransitionEffect.scale({ x: 0, y: 0 }).combine(
+            TransitionEffect.rotate({ angle: -90 })
+          ).animation({ duration: 300, curve: Curve.EaseInOut }))
+          .onClick(() => {
+            if (this.selectedNoteIds.length > 0 && this.uiContext) {
+              this.uiContext.showAlertDialog(
+                {
+                  title: '确认删除',
+                  message: `确定要删除选中的 ${this.selectedNoteIds.length} 条笔记吗？`,
+                  autoCancel: true,
+                  buttons: [
+                    {
+                      value: '取消',
+                      action: () => {
+                      }
+                    },
+                    {
+                      value: '删除',
+                      style: DialogButtonStyle.HIGHLIGHT,
+                      action: () => {
+                        this.getUIContext().animateTo({ duration: 300, curve: Curve.EaseInOut }, async () => {
+                          for (const noteId of this.selectedNoteIds) {
+                            await DataService.getInstance().moveNoteToTrash(noteId)
+                          }
+                          const updatedNotes = await DataService.getInstance().getNotes()
+                          this.notes = updatedNotes.filter(note => !this.selectedNoteIds.includes(note.id))
+                          this.selectedNoteIds = []
+                          this.isNotesEditMode = false
+                        })
+                      }
+                    }
+                  ],
+                  cancel: () => {
+                  }
+                }
+              )
+            }
+          })
+        } 
+        // 普通状态显示加号按钮
+        else {
+          Button() {
+            Text('+')
+              .fontSize(24)
+              .fontWeight(FontWeight.Medium)
+          }
+          .width(56)
+          .height(56)
+          .type(ButtonType.Circle)
+          .backgroundColor(ThemeManager.getInstance().colors.primary)
+          
+          .margin({ right: 24, bottom: 112 })
+          .transition(TransitionEffect.scale({ x: 0, y: 0 }).combine(
+            TransitionEffect.rotate({ angle: 90 })
+          ).animation({ duration: 300, curve: Curve.EaseInOut }))
+          .onClick(() => {
+            this.handleFabClick()
+          })
+        }
       }
       .width('100%')
       .height('100%')
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-
-      // 编辑状态显示删除按钮
-      if (this.currentIndex === 0 && this.isNotesEditMode) {
-        Button() {
-          Image($r('app.media.delete_white'))
-            .width(24)
-            .height(24)
-        }
-        .width(56)
-        .height(56)
-        .type(ButtonType.Circle)
-        .backgroundColor(this.selectedNoteIds.length > 0 ? ThemeManager.getInstance().colors.danger : ThemeManager.getInstance().colors.border)
-        
-        .margin({ right: 24, bottom: 112 })
-        .enabled(this.selectedNoteIds.length > 0)
-        .transition(TransitionEffect.scale({ x: 0, y: 0 }).combine(
-          TransitionEffect.rotate({ angle: -90 })
-        ).animation({ duration: 300, curve: Curve.EaseInOut }))
-        .onClick(() => {
-          if (this.selectedNoteIds.length > 0 && this.uiContext) {
-            this.uiContext.showAlertDialog(
-              {
-                title: '确认删除',
-                message: `确定要删除选中的 ${this.selectedNoteIds.length} 条笔记吗？`,
-                autoCancel: true,
-                buttons: [
-                  {
-                    value: '取消',
-                    action: () => {
-                    }
-                  },
-                  {
-                    value: '删除',
-                    style: DialogButtonStyle.HIGHLIGHT,
-                    action: () => {
-                      this.getUIContext().animateTo({ duration: 300, curve: Curve.EaseInOut }, async () => {
-                        for (const noteId of this.selectedNoteIds) {
-                          await DataService.getInstance().moveNoteToTrash(noteId)
-                        }
-                        const updatedNotes = await DataService.getInstance().getNotes()
-                        this.notes = updatedNotes.filter(note => !this.selectedNoteIds.includes(note.id))
-                        this.selectedNoteIds = []
-                        this.isNotesEditMode = false
-                      })
-                    }
-                  }
-                ],
-                cancel: () => {
-                }
-              }
-            )
-          }
-        })
-      } 
-      // 普通状态显示加号按钮
-      else {
-        Button() {
-          Text('+')
-            .fontSize(24)
-            .fontWeight(FontWeight.Medium)
-        }
-        .width(56)
-        .height(56)
-        .type(ButtonType.Circle)
-        .backgroundColor(ThemeManager.getInstance().colors.primary)
-        
-        .margin({ right: 24, bottom: 112 })
-        .transition(TransitionEffect.scale({ x: 0, y: 0 }).combine(
-          TransitionEffect.rotate({ angle: 90 })
-        ).animation({ duration: 300, curve: Curve.EaseInOut }))
-        .onClick(() => {
-          this.handleFabClick()
-        })
-      }
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     }
-    .width('100%')
-    .height('100%')
-    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 
   @Builder
@@ -309,6 +465,7 @@ struct NotesPage {
   @Event onSelectedNoteIdsChange: (ids: string[]) => void
   @Event onShowMenuChange: (show: boolean) => void
   @Event onOpenTrash: () => void
+  @Event onNavigateToNote: (noteId: string) => void
   @Local selectedTags: string[] = []
   @Local sortBy: 'createdAt' | 'updatedAt' = 'updatedAt'
   @Local longPressNoteId: string = ''
@@ -704,12 +861,7 @@ struct NotesPage {
                           if (this.isEditMode) {
                             this.toggleNoteSelection(note.id)
                           } else {
-                            this.getUIContext().getRouter().pushUrl({
-                              url: 'pages/NoteEdit',
-                              params: { noteId: note.id }
-                            }).catch(() => {
-                              // TODO: Implement error handling.
-                            })
+                            this.onNavigateToNote(note.id)
                           }
                         })
                       }
@@ -986,6 +1138,7 @@ struct TodoPage {
   @Event onShowDeleteConfirmChange: (show: boolean) => void
   @Event onTodoToDeleteChange: (todo: Todo | null) => void
   @Event onOpenTrash: () => void
+  @Event onNavigateToTodo: (todoId: string) => void
   @Local showMenu: boolean = false
   @Local completingTodoId: string = ''
   @Local disappearingTodoId: string = ''
@@ -1579,12 +1732,7 @@ struct TodoPage {
         .padding({ left: 12 })
         .onClick(() => {
           if (this.completingTodoId === '' && this.disappearingTodoId === '') {
-            this.getUIContext().getRouter().pushUrl({
-              url: 'pages/TodoEdit',
-              params: { todoId: todo.id }
-            }).catch(() => {
-              // TODO: Implement error handling.
-            })
+            this.onNavigateToTodo(todo.id)
           }
         })
       }

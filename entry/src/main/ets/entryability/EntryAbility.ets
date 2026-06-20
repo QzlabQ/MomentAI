@@ -4,6 +4,7 @@ import { window } from '@kit.ArkUI';
 import { notificationManager } from '@kit.NotificationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { DataService } from '../services/DataService';
+import { ApiKeyService } from '../services/ApiKeyService';
 import { ThemeManager } from '../theme/Theme';
 
 const DOMAIN = 0x0000;
@@ -21,6 +22,8 @@ export default class EntryAbility extends UIAbility {
     DataService.getInstance().init(this.context).then(async () => {
       const theme = await DataService.getInstance().getTheme();
       ThemeManager.getInstance().applyTheme(theme);
+      // 初始化 API Key 服务（加载用户自定义 Key）
+      await ApiKeyService.getInstance().init(this.context);
     });
   }
 

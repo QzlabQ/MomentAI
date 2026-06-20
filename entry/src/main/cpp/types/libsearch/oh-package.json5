@@ -1,0 +1,6 @@
+{
+  "name": "@types/libsearch.so",
+  "description": "Search module type declarations",
+  "version": "1.0.0",
+  "main": "index.d.ts"
+}
