@@ -576,6 +576,8 @@ export struct NoteEditView {
                 .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 .backgroundColor(Color.Transparent)
                 .border({ width: 0 })
+                .maxLength(20)
+                .showCounter(true)
                 .onFocus(() => {
                   this.applyKeyboardAvoidMode()
                 })

@@ -198,7 +198,7 @@ struct Settings {
           .layoutWeight(1)
       }
       .width('100%')
-      .padding({ left: 20, right: 20, top: 4, bottom: 8 })
+      .padding({ left: 20, right: 20, top: 16, bottom: 8 })
 
       Row({ space: 12 }) {
         this.ThemeOptionBuilder(ThemeType.BLUE, '蓝色')

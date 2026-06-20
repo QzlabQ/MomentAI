@@ -343,8 +343,9 @@ export struct TodoEditView {
     return DateTimeFormatter.formatInputDate(date)
   }
 
-  formatDateTime(date: Date, hour: number, minute: number): string {
-    return DateTimeFormatter.formatInputDateTime(date, hour, minute)
+  getWeekdayText(date: Date): string {
+    const names = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+    return names[date.getDay()]
   }
 
   build() {
@@ -415,6 +416,8 @@ export struct TodoEditView {
               .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
               .borderRadius(12)
               .padding(12)
+              .maxLength(20)
+              .showCounter(true)
               .onChange((value: string) => {
                 this.title = value
               })
@@ -433,6 +436,8 @@ export struct TodoEditView {
               .borderRadius(12)
               .padding(12)
               .height(100)
+              .maxLength(50)
+              .showCounter(true)
               .onChange((value: string) => {
                 this.description = value
               })
@@ -706,7 +711,7 @@ export struct TodoEditView {
                 .fontColor(ThemeManager.getInstance().colors.textSecondary)
                 .width('100%')
               Row() {
-                Text(this.formatDateTime(this.dueDate, this.dueHour, this.dueMinute))
+                Text(`${this.formatDate(this.dueDate)}  ${this.getWeekdayText(this.dueDate)}`)
                   .fontSize(16)
                   .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 Blank()
@@ -808,14 +813,13 @@ export struct TodoEditView {
   }
 
   showDueDatePickerDialog() {
-    if (this.uiContext) {
-      this.uiContext.showDatePickerDialog({
-        selected: this.dueDate,
-        onAccept: (value: DatePickerResult) => {
-          this.dueDate = new Date(value.year ?? 0, value.month ?? 0, value.day ?? 0);
-        }
-      });
-    }
+    // 使用日历选择器（可直接看到星期几），替代易误触的轮盘选择
+    CalendarPickerDialog.show({
+      selected: this.dueDate,
+      onAccept: (value: Date) => {
+        this.dueDate = value
+      }
+    })
   }
 
   showDueTimePickerDialog() {
