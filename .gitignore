@@ -20,3 +20,5 @@ haptest-*.tgz
 .env.*
 !.env.example
 entry/src/main/ets/config/ApiConfig.generated.ets
+/todo.md
+/.vscode
