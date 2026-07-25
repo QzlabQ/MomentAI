@@ -9,6 +9,8 @@ export interface LLMChatOptions {
   temperature?: number;
   model?: string;
   endpoint?: string;
+  readTimeout?: number;
+  connectTimeout?: number;
 }
 
 export interface LLMStreamListener {

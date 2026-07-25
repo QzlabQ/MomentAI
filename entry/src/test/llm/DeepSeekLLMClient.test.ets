@@ -5,12 +5,12 @@ import {
   DeepSeekRequestContext,
   DeepSeekStreamRequestHandlers
 } from '../../main/ets/services/llm/DeepSeekLLMClient';
-import { LLMMessage } from '../../main/ets/services/llm/LLMClient';
+import { LLMChatOptions, LLMMessage, LLMStreamListener } from '../../main/ets/services/llm/LLMClient';
 
 function createMessages(): LLMMessage[] {
   return [
-    { role: 'system', content: '你是助手' },
-    { role: 'user', content: '请打招呼' }
+    { role: 'system', content: 'You are a helper' },
+    { role: 'user', content: 'Say hello' }
   ];
 }
 
@@ -41,14 +41,38 @@ export default function deepSeekLLMClientTest() {
       const deps: DeepSeekLLMClientDeps = {
         apiKey: 'test-key',
         sendJsonRequest: async (_request: DeepSeekRequestContext): Promise<string> => {
-          return '{"choices":[{"message":{"content":"完整回复"}}]}';
+          return '{"choices":[{"message":{"content":"full reply"}}]}';
         }
       };
       const client = new DeepSeekLLMClient(deps);
 
       const text: string = await client.chat(createMessages());
 
-      expect(text).assertEqual('完整回复');
+      expect(text).assertEqual('full reply');
+    });
+
+    it('chat forwards timeout options to request handling', 0, async () => {
+      let capturedReadTimeout: number = 0;
+      let capturedConnectTimeout: number = 0;
+
+      const deps: DeepSeekLLMClientDeps = {
+        apiKey: 'test-key',
+        sendJsonRequest: async (request: DeepSeekRequestContext): Promise<string> => {
+          capturedReadTimeout = request.readTimeout;
+          capturedConnectTimeout = request.connectTimeout;
+          return '{"choices":[{"message":{"content":"ok"}}]}';
+        }
+      };
+      const client = new DeepSeekLLMClient(deps);
+      const options: LLMChatOptions = {
+        readTimeout: 120000,
+        connectTimeout: 60000
+      };
+
+      await client.chat(createMessages(), options);
+
+      expect(capturedReadTimeout).assertEqual(120000);
+      expect(capturedConnectTimeout).assertEqual(60000);
     });
 
     it('streamChat streams tokens and completes with merged text', 0, async () => {
@@ -59,33 +83,61 @@ export default function deepSeekLLMClientTest() {
       const deps: DeepSeekLLMClientDeps = {
         apiKey: 'test-key',
         sendStreamRequest: async (_request: DeepSeekRequestContext, handlers: DeepSeekStreamRequestHandlers): Promise<void> => {
-          handlers.onData('data: {"choices":[{"delta":{"content":"流"}}]}\n');
-          handlers.onData('data: {"choices":[{"delta":{"content":"式"}}]}\n');
-          handlers.onData('data: {"choices":[{"delta":{"content":"输"}}]}\n');
-          handlers.onData('data: {"choices":[{"delta":{"content":"出"}}]}');
+          handlers.onData('data: {"choices":[{"delta":{"content":"st"}}]}\n');
+          handlers.onData('data: {"choices":[{"delta":{"content":"ream"}}]}\n');
+          handlers.onData('data: {"choices":[{"delta":{"content":" out"}}]}');
           handlers.onEnd();
         }
       };
       const client = new DeepSeekLLMClient(deps);
 
       await client.streamChat(createMessages(), {
-        onStart: () => {
+        onStart: (): void => {
           events.push('start');
         },
-        onToken: (token: string) => {
+        onToken: (token: string): void => {
           events.push(`token:${token}`);
           tokens.push(token);
         },
-        onComplete: (fullText: string) => {
+        onComplete: (fullText: string): void => {
           events.push(`complete:${fullText}`);
           completedText = fullText;
         }
       });
 
       expect(events[0]).assertEqual('start');
-      expect(tokens.join('')).assertEqual('流式输出');
-      expect(completedText).assertEqual('流式输出');
-      expect(events[events.length - 1]).assertEqual('complete:流式输出');
+      expect(tokens.join('')).assertEqual('stream out');
+      expect(completedText).assertEqual('stream out');
+      expect(events[events.length - 1]).assertEqual('complete:stream out');
+    });
+
+    it('streamChat forwards timeout options to request handling', 0, async () => {
+      let capturedReadTimeout: number = 0;
+      let capturedConnectTimeout: number = 0;
+
+      const deps: DeepSeekLLMClientDeps = {
+        apiKey: 'test-key',
+        sendStreamRequest: async (
+          request: DeepSeekRequestContext,
+          handlers: DeepSeekStreamRequestHandlers
+        ): Promise<void> => {
+          capturedReadTimeout = request.readTimeout;
+          capturedConnectTimeout = request.connectTimeout;
+          handlers.onData('data: {"choices":[{"delta":{"content":"ok"}}]}');
+          handlers.onEnd();
+        }
+      };
+      const client = new DeepSeekLLMClient(deps);
+      const listener: LLMStreamListener = {};
+      const options: LLMChatOptions = {
+        readTimeout: 120000,
+        connectTimeout: 60000
+      };
+
+      await client.streamChat(createMessages(), listener, options);
+
+      expect(capturedReadTimeout).assertEqual(120000);
+      expect(capturedConnectTimeout).assertEqual(60000);
     });
 
     it('fails fast when api key is missing', 0, async () => {
@@ -118,7 +170,7 @@ export default function deepSeekLLMClientTest() {
 
       try {
         await client.streamChat(createMessages(), {
-          onError: (error: Error) => {
+          onError: (error: Error): void => {
             errorMessage = error.message;
           }
         });
@@ -149,7 +201,7 @@ export default function deepSeekLLMClientTest() {
 
       try {
         await client.streamChat(createMessages(), {
-          onError: (error: Error) => {
+          onError: (error: Error): void => {
             errorMessage = error.message;
           }
         });

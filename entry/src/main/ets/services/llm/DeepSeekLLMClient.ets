@@ -15,6 +15,8 @@ export interface DeepSeekRequestContext {
   endpoint: string;
   apiKey: string;
   body: string;
+  readTimeout: number;
+  connectTimeout: number;
 }
 
 export interface DeepSeekStreamRequestHandlers {
@@ -47,6 +49,8 @@ export class DeepSeekLLMClient implements LLMClient {
   private static readonly DEFAULT_ENDPOINT: string = 'https://api.deepseek.com/chat/completions';
   private static readonly DEFAULT_MODEL: string = 'deepseek-v4-flash';
   private static readonly DEFAULT_TEMPERATURE: number = 0.7;
+  private static readonly DEFAULT_READ_TIMEOUT: number = 60000;
+  private static readonly DEFAULT_CONNECT_TIMEOUT: number = 60000;
 
   private readonly getApiKeyValue: () => string;
   private readonly endpointValue: string;
@@ -118,7 +122,9 @@ export class DeepSeekLLMClient implements LLMClient {
     return {
       endpoint: options?.endpoint ?? this.endpointValue,
       apiKey,
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      readTimeout: options?.readTimeout ?? DeepSeekLLMClient.DEFAULT_READ_TIMEOUT,
+      connectTimeout: options?.connectTimeout ?? DeepSeekLLMClient.DEFAULT_CONNECT_TIMEOUT
     };
   }
 
@@ -146,8 +152,8 @@ export class DeepSeekLLMClient implements LLMClient {
       },
       extraData: request.body,
       expectDataType: http.HttpDataType.STRING,
-      readTimeout: 60000,
-      connectTimeout: 60000
+      readTimeout: request.readTimeout,
+      connectTimeout: request.connectTimeout
     };
 
     try {
@@ -171,8 +177,8 @@ export class DeepSeekLLMClient implements LLMClient {
         'Authorization': `Bearer ${request.apiKey}`
       },
       extraData: request.body,
-      readTimeout: 60000,
-      connectTimeout: 60000
+      readTimeout: request.readTimeout,
+      connectTimeout: request.connectTimeout
     };
 
     const onDataReceive = (buffer: ArrayBuffer): void => {

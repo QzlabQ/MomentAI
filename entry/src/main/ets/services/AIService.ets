@@ -2,8 +2,11 @@ import { getClient } from './llm/LLMFactory';
 import { LLMChatOptions, LLMClient, LLMMessage } from './llm/LLMClient';
 
 export class AIService {
-  private static instance: AIService;
+  private static instance: AIService | null = null;
   private static readonly MODEL: string = 'deepseek-v4-flash';
+  private static readonly SHORT_READ_TIMEOUT: number = 60000;
+  private static readonly LONG_READ_TIMEOUT: number = 120000;
+  private static readonly CONNECT_TIMEOUT: number = 60000;
 
   private readonly client: LLMClient;
 
@@ -20,6 +23,10 @@ export class AIService {
 
   static createForTest(client: LLMClient): AIService {
     return new AIService(client);
+  }
+
+  static resetForTest(): void {
+    AIService.instance = null;
   }
 
   async generateAutoTags(title: string, content: string, todoTexts: string[], existingTags: string[]): Promise<string[]> {
@@ -43,7 +50,10 @@ export class AIService {
     }
     userInput += '\n请为这篇笔记生成合适的标签。';
 
-    const responseText: string = await this.client.chat(this.buildMessages(systemPrompt, userInput), this.getChatOptions());
+    const responseText: string = await this.client.chat(
+      this.buildMessages(systemPrompt, userInput),
+      this.getShortFormChatOptions()
+    );
     return responseText.split(',').map((tag: string) => tag.trim()).filter((tag: string) => tag.length > 0);
   }
 
@@ -118,7 +128,10 @@ export class AIService {
 7. 只生成待办项文本，不需要添加复选框标记`;
 
     const userInput: string = `请根据以下文本生成待办项：\n\n${text}`;
-    const responseText: string = await this.client.chat(this.buildMessages(systemPrompt, userInput), this.getChatOptions());
+    const responseText: string = await this.client.chat(
+      this.buildMessages(systemPrompt, userInput),
+      this.getLongFormChatOptions()
+    );
     return responseText.split('\n').map((line: string) => line.trim()).filter((line: string) => line.length > 0);
   }
 
@@ -127,7 +140,7 @@ export class AIService {
       onToken: (token: string): void => {
         onChunk(token);
       }
-    }, this.getChatOptions());
+    }, this.getLongFormChatOptions());
   }
 
   private buildMessages(systemPrompt: string, userInput: string): LLMMessage[] {
@@ -137,10 +150,21 @@ export class AIService {
     ];
   }
 
-  private getChatOptions(): LLMChatOptions {
+  private getShortFormChatOptions(): LLMChatOptions {
     return {
       model: AIService.MODEL,
-      temperature: 0.7
+      temperature: 0.7,
+      readTimeout: AIService.SHORT_READ_TIMEOUT,
+      connectTimeout: AIService.CONNECT_TIMEOUT
+    };
+  }
+
+  private getLongFormChatOptions(): LLMChatOptions {
+    return {
+      model: AIService.MODEL,
+      temperature: 0.7,
+      readTimeout: AIService.LONG_READ_TIMEOUT,
+      connectTimeout: AIService.CONNECT_TIMEOUT
     };
   }
 }
