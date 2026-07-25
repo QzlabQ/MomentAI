@@ -1,9 +1,6 @@
-import { http } from '@kit.NetworkKit'
-import { BusinessError } from '@kit.BasicServicesKit'
-import { DeepSeekMessage, DeepSeekRequest, DeepSeekResponse, DeepSeekChoice } from '../models/DeepSeek'
-import { ApiKeyService } from '../services/ApiKeyService'
 import { ThemeManager } from '../theme/Theme'
 import { DeviceUtils } from '../utils/DeviceUtils'
+import { DeepSeekChatFlow, DeepSeekChatFlowCallbacks } from './chat/DeepSeekChatFlow'
 
 @Entry
 @ComponentV2
@@ -14,115 +11,31 @@ struct DeepSeekChat {
   @Local isLoading: boolean = false
 
   private SYSTEM_PROMPT: string = ''
-  private MODEL: string = 'deepseek-v4-flash'
-  private API_URL: string = 'https://api.deepseek.com/chat/completions'
-
-  private get API_KEY(): string {
-    return ApiKeyService.getInstance().getApiKey()
-  }
+  private chatFlow: DeepSeekChatFlow = new DeepSeekChatFlow()
 
   onPageShow() {
     this.uiContext = this.getUIContext()
   }
 
   async sendMessage() {
-    if (!this.inputText.trim()) {
-      return
-    }
-
-    if (!this.API_KEY) {
-      this.responseText = '请先在设置中配置API_KEY'
-      return
-    }
-
-    if (!this.MODEL) {
-      this.responseText = '请先在代码中配置MODEL'
-      return
-    }
-
-    this.isLoading = true
-    this.responseText = '正在思考...'
-
-    try {
-      const httpRequest = http.createHttp()
-      
-      const messages: DeepSeekMessage[] = []
-      if (this.SYSTEM_PROMPT) {
-        messages.push(new DeepSeekMessage('system', this.SYSTEM_PROMPT))
+    const callbacks: DeepSeekChatFlowCallbacks = {
+      onStart: (): void => {
+        this.responseText = ''
+        this.isLoading = true
+      },
+      onToken: (token: string): void => {
+        this.responseText += token
+      },
+      onComplete: (): void => {
+        this.isLoading = false
+      },
+      onError: (message: string): void => {
+        this.responseText = message
+        this.isLoading = false
       }
-      messages.push(new DeepSeekMessage('user', this.inputText))
+    }
 
-      const requestBody = new DeepSeekRequest(this.MODEL, messages, 0.7)
-
-      const options: http.HttpRequestOptions = {
-        method: http.RequestMethod.POST,
-        header: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.API_KEY}`
-        },
-        extraData: JSON.stringify(requestBody),
-        expectDataType: http.HttpDataType.STRING,
-        readTimeout: 60000,
-        connectTimeout: 60000
-      }
-
-      const data = await httpRequest.request(this.API_URL, options)
-      
-      if (data.responseCode === 200) {
-        const result: DeepSeekResponse = this.parseDeepSeekResponse(data.result as string)
-        if (result.choices && result.choices.length > 0) {
-          this.responseText = result.choices[0].message.content
-        } else {
-          this.responseText = '未获取到有效响应'
-        }
-      } else {
-        this.responseText = `请求失败，状态码: ${data.responseCode}`
-      }
-      
-      httpRequest.destroy()
-    } catch (error) {
-      const err = error as BusinessError
-      this.responseText = `错误: ${JSON.stringify(err)}`
-    } finally {
-      this.isLoading = false
-    }
-  }
-
-  parseDeepSeekResponse(jsonString: string): DeepSeekResponse {
-    const jsonObj = JSON.parse(jsonString) as Record<string, Object>
-    const response = new DeepSeekResponse()
-    
-    if (jsonObj['id']) {
-      response.id = jsonObj['id'] as string
-    }
-    if (jsonObj['object']) {
-      response.object = jsonObj['object'] as string
-    }
-    if (jsonObj['created']) {
-      response.created = jsonObj['created'] as number
-    }
-    if (jsonObj['model']) {
-      response.model = jsonObj['model'] as string
-    }
-    if (jsonObj['choices']) {
-      const choicesArray = jsonObj['choices'] as Record<string, Object>[]
-      response.choices = choicesArray.map((choiceObj: Record<string, Object>) => {
-        const choice = new DeepSeekChoice()
-        if (choiceObj['index']) {
-          choice.index = choiceObj['index'] as number
-        }
-        if (choiceObj['finish_reason']) {
-          choice.finish_reason = choiceObj['finish_reason'] as string
-        }
-        if (choiceObj['message']) {
-          const messageObj = choiceObj['message'] as Record<string, string>
-          choice.message = new DeepSeekMessage(messageObj['role'] || '', messageObj['content'] || '')
-        }
-        return choice
-      })
-    }
-    
-    return response
+    await this.chatFlow.sendMessage(this.inputText, this.SYSTEM_PROMPT, callbacks)
   }
 
   build() {
