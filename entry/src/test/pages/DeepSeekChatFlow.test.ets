@@ -87,6 +87,17 @@ export default function deepSeekChatFlowTest() {
       expect(client.lastMessages[0].content).assertEqual('hello');
     });
 
+    it('trims user input before forwarding it to the model', 0, async () => {
+      const client: FakeLLMClient = new FakeLLMClient();
+      const flow: DeepSeekChatFlow = new DeepSeekChatFlow(client);
+
+      await flow.sendMessage('  hello  ', '', {});
+
+      expect(client.lastMessages.length).assertEqual(1);
+      expect(client.lastMessages[0].role).assertEqual('user');
+      expect(client.lastMessages[0].content).assertEqual('hello');
+    });
+
     it('forwards readable error messages and ends loading through callbacks', 0, async () => {
       const client: FakeLLMClient = new FakeLLMClient();
       client.streamError = new Error('stream transport failed');
@@ -123,6 +134,21 @@ export default function deepSeekChatFlowTest() {
       expect(client.lastMessages[0].content).assertEqual('system prompt');
       expect(client.lastMessages[1].role).assertEqual('user');
       expect(client.lastMessages[1].content).assertEqual('hello');
+    });
+
+    it('extracts message from object-shaped thrown errors', 0, async () => {
+      const client: FakeLLMClient = new FakeLLMClient();
+      client.streamError = { message: 'plain object failure' } as Error;
+      const flow: DeepSeekChatFlow = new DeepSeekChatFlow(client);
+      let errorMessage: string = '';
+
+      await flow.sendMessage('hello', '', {
+        onError: (message: string): void => {
+          errorMessage = message;
+        }
+      });
+
+      expect(errorMessage).assertEqual('plain object failure');
     });
   });
 }

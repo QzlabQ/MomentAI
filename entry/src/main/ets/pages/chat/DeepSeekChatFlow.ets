@@ -8,6 +8,10 @@ export interface DeepSeekChatFlowCallbacks {
   onError?: (message: string) => void;
 }
 
+interface MessageLikeError {
+  message?: string;
+}
+
 export class DeepSeekChatFlow {
   private readonly client: LLMClient;
 
@@ -20,7 +24,9 @@ export class DeepSeekChatFlow {
     systemPrompt: string,
     callbacks: DeepSeekChatFlowCallbacks
   ): Promise<void> {
-    if (inputText.trim().length === 0) {
+    const trimmedInput: string = inputText.trim();
+
+    if (trimmedInput.length === 0) {
       return;
     }
 
@@ -33,7 +39,7 @@ export class DeepSeekChatFlow {
     }
     messages.push({
       role: 'user',
-      content: inputText
+      content: trimmedInput
     });
 
     let didHandleError: boolean = false;
@@ -64,6 +70,10 @@ export class DeepSeekChatFlow {
   private toMessage(error: Object): string {
     if (error instanceof Error) {
       return error.message;
+    }
+    const errorWithMessage: MessageLikeError = error as MessageLikeError;
+    if (typeof errorWithMessage.message === 'string') {
+      return errorWithMessage.message;
     }
     return String(error);
   }
