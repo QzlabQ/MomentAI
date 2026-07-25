@@ -41,6 +41,23 @@ export class DeepSeekStreamParser {
     return tokens;
   }
 
+  finish(): string[] {
+    if (this.done || this.buffer.trim().length === 0) {
+      this.buffer = '';
+      return [];
+    }
+
+    const line: string = this.buffer.trim();
+    this.buffer = '';
+
+    const tokens: string[] = this.parseLine(line);
+    for (let tokenIndex = 0; tokenIndex < tokens.length; tokenIndex++) {
+      const token: string = tokens[tokenIndex];
+      this.fullText += token;
+    }
+    return tokens;
+  }
+
   getFullText(): string {
     return this.fullText;
   }

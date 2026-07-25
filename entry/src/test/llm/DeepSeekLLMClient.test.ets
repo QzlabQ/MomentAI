@@ -16,15 +16,37 @@ function createMessages(): LLMMessage[] {
 
 export default function deepSeekLLMClientTest() {
   describe('DeepSeekLLMClient', () => {
+    it('looks up the api key for each request', 0, async () => {
+      let currentApiKey: string = 'first-key';
+      let capturedApiKey: string = '';
+
+      const deps: DeepSeekLLMClientDeps = {
+        getApiKey: (): string => {
+          return currentApiKey;
+        },
+        sendJsonRequest: async (request: DeepSeekRequestContext): Promise<string> => {
+          capturedApiKey = request.apiKey;
+          return '{"choices":[{"message":{"content":"ok"}}]}';
+        }
+      };
+      const client = new DeepSeekLLMClient(deps);
+
+      currentApiKey = 'updated-key';
+      await client.chat(createMessages());
+
+      expect(capturedApiKey).assertEqual('updated-key');
+    });
+
     it('chat returns full text for chat requests', 0, async () => {
-      const client = new DeepSeekLLMClient({
+      const deps: DeepSeekLLMClientDeps = {
         apiKey: 'test-key',
         sendJsonRequest: async (_request: DeepSeekRequestContext): Promise<string> => {
           return '{"choices":[{"message":{"content":"完整回复"}}]}';
         }
-      });
+      };
+      const client = new DeepSeekLLMClient(deps);
 
-      const text = await client.chat(createMessages());
+      const text: string = await client.chat(createMessages());
 
       expect(text).assertEqual('完整回复');
     });
@@ -32,19 +54,19 @@ export default function deepSeekLLMClientTest() {
     it('streamChat streams tokens and completes with merged text', 0, async () => {
       const events: string[] = [];
       const tokens: string[] = [];
-      let completedText = '';
+      let completedText: string = '';
 
-      const client = new DeepSeekLLMClient({
+      const deps: DeepSeekLLMClientDeps = {
         apiKey: 'test-key',
         sendStreamRequest: async (_request: DeepSeekRequestContext, handlers: DeepSeekStreamRequestHandlers): Promise<void> => {
           handlers.onData('data: {"choices":[{"delta":{"content":"流"}}]}\n');
           handlers.onData('data: {"choices":[{"delta":{"content":"式"}}]}\n');
           handlers.onData('data: {"choices":[{"delta":{"content":"输"}}]}\n');
-          handlers.onData('data: {"choices":[{"delta":{"content":"出"}}]}\n');
-          handlers.onData('data: [DONE]\n');
+          handlers.onData('data: {"choices":[{"delta":{"content":"出"}}]}');
           handlers.onEnd();
         }
-      });
+      };
+      const client = new DeepSeekLLMClient(deps);
 
       await client.streamChat(createMessages(), {
         onStart: () => {
@@ -67,11 +89,12 @@ export default function deepSeekLLMClientTest() {
     });
 
     it('fails fast when api key is missing', 0, async () => {
-      let errorMessage = '';
+      let errorMessage: string = '';
 
-      const client = new DeepSeekLLMClient({
+      const deps: DeepSeekLLMClientDeps = {
         apiKey: ''
-      });
+      };
+      const client = new DeepSeekLLMClient(deps);
 
       try {
         await client.chat(createMessages());
@@ -82,6 +105,62 @@ export default function deepSeekLLMClientTest() {
       }
 
       expect(errorMessage).assertEqual('请先配置API_KEY');
+    });
+
+    it('streamChat reports preflight failures through onError', 0, async () => {
+      let errorMessage: string = '';
+      let thrownMessage: string = '';
+
+      const deps: DeepSeekLLMClientDeps = {
+        apiKey: ''
+      };
+      const client = new DeepSeekLLMClient(deps);
+
+      try {
+        await client.streamChat(createMessages(), {
+          onError: (error: Error) => {
+            errorMessage = error.message;
+          }
+        });
+      } catch (error) {
+        if (error instanceof Error) {
+          thrownMessage = error.message;
+        }
+      }
+
+      expect(errorMessage).assertEqual('请先配置API_KEY');
+      expect(thrownMessage).assertEqual('请先配置API_KEY');
+    });
+
+    it('streamChat reports transport failures through onError', 0, async () => {
+      let errorMessage: string = '';
+      let thrownMessage: string = '';
+
+      const deps: DeepSeekLLMClientDeps = {
+        apiKey: 'test-key',
+        sendStreamRequest: async (
+          _request: DeepSeekRequestContext,
+          _handlers: DeepSeekStreamRequestHandlers
+        ): Promise<void> => {
+          throw new Error('stream transport failed');
+        }
+      };
+      const client = new DeepSeekLLMClient(deps);
+
+      try {
+        await client.streamChat(createMessages(), {
+          onError: (error: Error) => {
+            errorMessage = error.message;
+          }
+        });
+      } catch (error) {
+        if (error instanceof Error) {
+          thrownMessage = error.message;
+        }
+      }
+
+      expect(errorMessage).assertEqual('stream transport failed');
+      expect(thrownMessage).assertEqual('stream transport failed');
     });
   });
 }

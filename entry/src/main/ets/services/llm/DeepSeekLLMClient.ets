@@ -24,6 +24,7 @@ export interface DeepSeekStreamRequestHandlers {
 
 export interface DeepSeekLLMClientDeps {
   apiKey?: string;
+  getApiKey?: () => string;
   endpoint?: string;
   model?: string;
   sendJsonRequest?: (request: DeepSeekRequestContext) => Promise<string>;
@@ -47,14 +48,16 @@ export class DeepSeekLLMClient implements LLMClient {
   private static readonly DEFAULT_MODEL: string = 'deepseek-v4-flash';
   private static readonly DEFAULT_TEMPERATURE: number = 0.7;
 
-  private readonly apiKeyValue: string;
+  private readonly getApiKeyValue: () => string;
   private readonly endpointValue: string;
   private readonly modelValue: string;
   private readonly sendJsonRequestImpl: (request: DeepSeekRequestContext) => Promise<string>;
   private readonly sendStreamRequestImpl: (request: DeepSeekRequestContext, handlers: DeepSeekStreamRequestHandlers) => Promise<void>;
 
   constructor(deps?: DeepSeekLLMClientDeps) {
-    this.apiKeyValue = deps?.apiKey ?? ApiKeyService.getInstance().getApiKey();
+    this.getApiKeyValue = deps?.getApiKey ?? (() => {
+      return deps?.apiKey ?? ApiKeyService.getInstance().getApiKey();
+    });
     this.endpointValue = deps?.endpoint ?? DeepSeekLLMClient.DEFAULT_ENDPOINT;
     this.modelValue = deps?.model ?? DeepSeekLLMClient.DEFAULT_MODEL;
     this.sendJsonRequestImpl = deps?.sendJsonRequest ?? ((request: DeepSeekRequestContext): Promise<string> => {
@@ -75,12 +78,12 @@ export class DeepSeekLLMClient implements LLMClient {
   }
 
   async streamChat(messages: LLMMessage[], listener: LLMStreamListener, options?: LLMChatOptions): Promise<void> {
-    const request: DeepSeekRequestContext = this.buildRequest(messages, true, options);
-    const parser: DeepSeekStreamParser = new DeepSeekStreamParser();
-
-    listener.onStart?.();
-
     try {
+      const request: DeepSeekRequestContext = this.buildRequest(messages, true, options);
+      const parser: DeepSeekStreamParser = new DeepSeekStreamParser();
+
+      listener.onStart?.();
+
       await this.sendStreamRequestImpl(request, {
         onData: (chunk: string): void => {
           const tokens: string[] = parser.append(chunk);
@@ -89,6 +92,10 @@ export class DeepSeekLLMClient implements LLMClient {
           }
         },
         onEnd: (): void => {
+          const trailingTokens: string[] = parser.finish();
+          for (let index = 0; index < trailingTokens.length; index++) {
+            listener.onToken?.(trailingTokens[index]);
+          }
           listener.onComplete?.(parser.getFullText());
         }
       });
@@ -116,10 +123,11 @@ export class DeepSeekLLMClient implements LLMClient {
   }
 
   private requireApiKey(): string {
-    if (!this.apiKeyValue || this.apiKeyValue.trim().length === 0) {
+    const apiKey: string = this.getApiKeyValue();
+    if (!apiKey || apiKey.trim().length === 0) {
       throw new Error('请先配置API_KEY');
     }
-    return this.apiKeyValue;
+    return apiKey;
   }
 
   private parseChatResponse(responseText: string): string {

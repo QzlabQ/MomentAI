@@ -38,5 +38,29 @@ export default function deepSeekStreamParserTest() {
       expect(parser.getFullText()).assertEqual('完成');
       expect(parser.isDone()).assertEqual(true);
     });
+
+    it('buffers split chunks until a full data line is available', 0, () => {
+      const parser = new DeepSeekStreamParser();
+
+      const firstTokens: string[] = parser.append('data: {"cho');
+      const secondTokens: string[] = parser.append('ices":[{"delta":{"content":"分"}}]}\n');
+
+      expect(firstTokens.length).assertEqual(0);
+      expect(secondTokens.length).assertEqual(1);
+      expect(secondTokens[0]).assertEqual('分');
+      expect(parser.getFullText()).assertEqual('分');
+    });
+
+    it('processes the final buffered line on finish without trailing newline', 0, () => {
+      const parser = new DeepSeekStreamParser();
+
+      const bufferedTokens: string[] = parser.append('data: {"choices":[{"delta":{"content":"尾"}}]}');
+      const finishedTokens: string[] = parser.finish();
+
+      expect(bufferedTokens.length).assertEqual(0);
+      expect(finishedTokens.length).assertEqual(1);
+      expect(finishedTokens[0]).assertEqual('尾');
+      expect(parser.getFullText()).assertEqual('尾');
+    });
   });
 }
