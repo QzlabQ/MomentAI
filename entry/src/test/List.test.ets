@@ -20,6 +20,7 @@ import recordingUiTextTest from './services/recording/RecordingUiText.test';
 import personalRetrievalTest from './services/assistant/PersonalRetrieval.test';
 import conversationStoreTest from './services/assistant/ConversationStore.test';
 import assistantServiceTest from './services/assistant/AssistantService.test';
+import assistantSourceRouteTest from './services/assistant/AssistantSourceRoute.test';
 import organizationResultParserTest from './services/recording/organize/OrganizationResultParser.test';
 import recordingOrganizeServiceTest from './services/recording/organize/RecordingOrganizeService.test';
 import recordingMaintenanceServiceTest from './services/recording/organize/RecordingMaintenanceService.test';
@@ -47,6 +48,7 @@ export default function testsuite() {
   personalRetrievalTest();
   conversationStoreTest();
   assistantServiceTest();
+  assistantSourceRouteTest();
   organizationResultParserTest();
   recordingOrganizeServiceTest();
   recordingMaintenanceServiceTest();

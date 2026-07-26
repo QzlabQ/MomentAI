@@ -3,6 +3,7 @@ import { DeviceUtils } from '../utils/DeviceUtils'
 import { MarkdownRenderer } from '../components/MarkdownRenderer'
 import { DataService } from '../services/DataService'
 import { AssistantService, gatherPersonalDocs } from '../services/assistant/AssistantService'
+import { resolveAssistantSourceRoute } from '../services/assistant/AssistantSourceRoute'
 import { ConversationStore } from '../services/assistant/ConversationStore'
 import {
   ChatMessage,
@@ -250,15 +251,8 @@ struct AssistantPage {
       return
     }
     const router = this.uiContext.getRouter()
-    if (source.kind === 'note') {
-      router.pushUrl({ url: 'pages/NoteEdit', params: { noteId: source.id } })
-    } else if (source.kind === 'todo') {
-      router.pushUrl({ url: 'pages/TodoEdit', params: { todoId: source.id } })
-    } else {
-      // Recording detail param contract is owned by the in-flight M2 work; route
-      // to the library (no params) so this stays decoupled from it.
-      router.pushUrl({ url: 'pages/RecordingLibraryPage' })
-    }
+    const target = resolveAssistantSourceRoute(source)
+    router.pushUrl({ url: target.url, params: target.params }).catch(() => {})
   }
 
   private sourceLabel(source: RetrievedSource): string {
