@@ -24,6 +24,7 @@ import assistantSourceRouteTest from './services/assistant/AssistantSourceRoute.
 import organizationResultParserTest from './services/recording/organize/OrganizationResultParser.test';
 import recordingOrganizeServiceTest from './services/recording/organize/RecordingOrganizeService.test';
 import recordingMaintenanceServiceTest from './services/recording/organize/RecordingMaintenanceService.test';
+import recordingLibrarySectionsTest from './services/recording/organize/RecordingLibrarySections.test';
 
 export default function testsuite() {
   localUnitTest();
@@ -52,4 +53,5 @@ export default function testsuite() {
   organizationResultParserTest();
   recordingOrganizeServiceTest();
   recordingMaintenanceServiceTest();
+  recordingLibrarySectionsTest();
 }
