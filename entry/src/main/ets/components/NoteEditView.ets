@@ -8,6 +8,9 @@ import { pasteboard } from '@kit.BasicServicesKit'
 import { ThemeManager } from '../theme/Theme'
 import { DeviceUtils } from '../utils/DeviceUtils'
 import { MarkdownRenderer } from './MarkdownRenderer'
+import { VoiceDictationResult, VoiceDictationService } from '../services/voice/VoiceDictationService'
+import { VoiceTextRange, insertTextAtRange } from '../services/voice/VoiceTextUtils'
+import { VoiceDictationState } from '../services/voice/VoiceRecognitionTypes'
 
 @ComponentV2
 export struct NoteEditView {
@@ -69,11 +72,21 @@ export struct NoteEditView {
   @Local selectedTodosToAdd: boolean[] = []
   @Local isGeneratingTodos: boolean = false
   @Local hasTriedGenerateTodos: boolean = false
+  @Local showVoiceDictation: boolean = false
+  @Local voiceState: VoiceDictationState = 'idle'
+  @Local voiceTranscript: string = ''
+  @Local voiceDetectedTodoCommand: boolean = false
+  @Local voiceTodoItems: string[] = []
+  @Local voiceActionLoading: boolean = false
+  @Local voiceErrorMessage: string = ''
 
   @Local showImageViewer: boolean = false
   @Local selectedImageUri: string = ''
   @Local isFavorite: boolean = false
   @Local isMarkdownPreview: boolean = false
+  private contentController: TextAreaController = new TextAreaController()
+  private voiceDictationService: VoiceDictationService = new VoiceDictationService()
+  private voiceDictationResult: VoiceDictationResult | null = null
 
   async aboutToAppear() {
     this.uiContext = this.getUIContext()
@@ -183,11 +196,21 @@ export struct NoteEditView {
       }
       await this.saveNote()
     }
+    if (this.showVoiceDictation) {
+      await this.voiceDictationService.cancel()
+      this.showVoiceDictation = false
+      this.voiceState = 'idle'
+      this.resetVoiceDictationState()
+    }
   }
 
   onBackPress(): boolean {
     if (this.showImageViewer) {
       this.showImageViewer = false
+      return true
+    }
+    if (this.showVoiceDictation) {
+      void this.closeVoiceDictationSheet()
       return true
     }
     return false
@@ -444,6 +467,204 @@ export struct NoteEditView {
     newImages.splice(index, 1)
     this.images = newImages
     this.debounceSave()
+  }
+
+  private resetVoiceDictationState(): void {
+    this.voiceDictationResult = null
+    this.voiceTranscript = ''
+    this.voiceDetectedTodoCommand = false
+    this.voiceTodoItems = []
+    this.voiceErrorMessage = ''
+    this.voiceActionLoading = false
+  }
+
+  private getVoiceSelectionRange(): VoiceTextRange {
+    const selection = this.contentController.getSelection()
+    if (selection) {
+      const start: number = selection.start ?? this.content.length
+      const end: number = selection.end ?? this.content.length
+      return {
+        start,
+        end
+      }
+    }
+
+    return {
+      start: this.content.length,
+      end: this.content.length
+    }
+  }
+
+  private insertVoiceTextAtCaret(text: string): void {
+    const selection = this.getVoiceSelectionRange()
+    const normalizedStart = Math.min(selection.start, selection.end)
+    const normalizedEnd = Math.max(selection.start, selection.end)
+    const result = insertTextAtRange(this.content, selection, text)
+
+    if (normalizedStart !== normalizedEnd) {
+      this.contentController.deleteText({ start: normalizedStart, end: normalizedEnd })
+    }
+    this.contentController.addText(text, { offset: normalizedStart })
+
+    this.content = result.text
+    this.debounceSave()
+  }
+
+  private async startVoiceDictation(): Promise<void> {
+    if (this.isPreview || this.voiceActionLoading) {
+      return
+    }
+
+    this.resetVoiceDictationState()
+    this.showVoiceDictation = true
+    this.voiceState = 'starting'
+
+    try {
+      await this.voiceDictationService.start({
+        onPartial: (text: string) => {
+          this.voiceTranscript = text
+        },
+        onFinal: (text: string) => {
+          this.voiceTranscript = text
+        },
+        onStateChange: (state: VoiceDictationState) => {
+          this.voiceState = state
+        },
+        onError: (message: string) => {
+          this.voiceErrorMessage = message
+          this.voiceState = 'error'
+        }
+      })
+    } catch (_error) {
+      this.voiceErrorMessage = '语音识别启动失败'
+      this.voiceState = 'error'
+      this.showToastMessage('语音识别启动失败')
+    }
+  }
+
+  private async stopVoiceDictation(): Promise<void> {
+    if (this.voiceState !== 'recording' && this.voiceState !== 'starting') {
+      return
+    }
+
+    this.voiceActionLoading = true
+    try {
+      const result = await this.voiceDictationService.stop()
+      this.voiceDictationResult = result
+      this.voiceTranscript = result.text
+      this.voiceDetectedTodoCommand = result.command?.kind === 'todo'
+      this.voiceTodoItems = result.command?.todos ?? []
+      this.voiceState = this.voiceDictationService.getState()
+    } catch (_error) {
+      this.voiceState = 'error'
+      this.voiceErrorMessage = '语音识别结束失败'
+      this.showToastMessage('语音识别结束失败')
+    } finally {
+      this.voiceActionLoading = false
+    }
+  }
+
+  private async closeVoiceDictationSheet(): Promise<void> {
+    if (this.voiceState === 'recording' || this.voiceState === 'starting' || this.voiceState === 'stopping') {
+      await this.voiceDictationService.cancel()
+    }
+
+    await this.voiceDictationService.shutdown()
+
+    this.showVoiceDictation = false
+    this.voiceState = 'idle'
+    this.resetVoiceDictationState()
+  }
+
+  private async toggleVoiceDictation(): Promise<void> {
+    if (this.voiceState === 'recording' || this.voiceState === 'starting') {
+      await this.stopVoiceDictation()
+      return
+    }
+
+    await this.startVoiceDictation()
+  }
+
+  private applyVoiceDictationText(): void {
+    if (!this.voiceTranscript.trim()) {
+      this.showToastMessage('没有可插入的语音内容')
+      return
+    }
+
+    this.insertVoiceTextAtCaret(this.voiceTranscript.trim())
+    this.showVoiceDictation = false
+    this.voiceState = 'idle'
+    this.resetVoiceDictationState()
+  }
+
+  private async applyVoiceDictationPolish(): Promise<void> {
+    if (!this.voiceTranscript.trim()) {
+      this.showToastMessage('没有可润色的语音内容')
+      return
+    }
+
+    this.voiceActionLoading = true
+    try {
+      let polishedText: string = ''
+      await AIService.getInstance().polishText(this.voiceTranscript.trim(), '', (chunk: string) => {
+        polishedText += chunk
+      })
+
+      if (!polishedText.trim()) {
+        this.showToastMessage('润色结果为空')
+        return
+      }
+
+      this.insertVoiceTextAtCaret(polishedText.trim())
+      this.showVoiceDictation = false
+      this.voiceState = 'idle'
+      this.resetVoiceDictationState()
+    } catch (_error) {
+      this.showToastMessage('AI润色失败，请稍后重试')
+    } finally {
+      this.voiceActionLoading = false
+    }
+  }
+
+  private async applyVoiceDictationTodos(): Promise<void> {
+    const transcript: string = this.voiceTranscript.trim()
+    if (!transcript) {
+      this.showToastMessage('没有可转换的语音内容')
+      return
+    }
+
+    this.voiceActionLoading = true
+    try {
+      const todos: string[] = this.voiceDetectedTodoCommand && this.voiceTodoItems.length > 0
+        ? this.voiceTodoItems
+        : await AIService.getInstance().generateTodos(transcript)
+
+      const uniqueTodos: string[] = todos
+        .map((todo: string) => todo.trim())
+        .filter((todo: string) => todo.length > 0 && !this.todoTexts.includes(todo))
+
+      let addedCount: number = 0
+      for (const todo of uniqueTodos) {
+        this.todoTexts = [...this.todoTexts, todo]
+        this.todoChecked = [...this.todoChecked, false]
+        addedCount++
+      }
+
+      if (addedCount === 0) {
+        this.showToastMessage('没有可添加的待办')
+        return
+      }
+
+      this.debounceSave()
+      this.showToastMessage(`已添加 ${addedCount} 个待办`)
+      this.showVoiceDictation = false
+      this.voiceState = 'idle'
+      this.resetVoiceDictationState()
+    } catch (_error) {
+      this.showToastMessage('转为待办失败，请稍后重试')
+    } finally {
+      this.voiceActionLoading = false
+    }
   }
 
   build() {
@@ -714,7 +935,7 @@ export struct NoteEditView {
             }
 
             if (!this.isPreview && !this.isMarkdownPreview) {
-              TextArea({ text: this.content, placeholder: '记录你的想法...' })
+              TextArea({ text: this.content, controller: this.contentController, placeholder: '记录你的想法...' })
                 .fontSize(16)
                 .fontColor(ThemeManager.getInstance().colors.textPrimary)
                 .lineHeight(24)
@@ -832,6 +1053,22 @@ export struct NoteEditView {
           .backgroundColor(Color.Transparent)
           .onClick(() => {
             this.addTodoItem()
+          })
+
+          Blank()
+
+          Button() {
+            Image($r('app.media.microphone'))
+              .width(32)
+              .height(32)
+              .renderMode(ImageRenderMode.Original)
+          }
+          .type(ButtonType.Normal)
+          .backgroundColor(this.voiceState === 'recording' || this.voiceState === 'starting'
+            ? ThemeManager.getInstance().colors.primarySoft
+            : Color.Transparent)
+          .onClick(async () => {
+            await this.toggleVoiceDictation()
           })
 
           Blank()
@@ -1316,6 +1553,16 @@ export struct NoteEditView {
         this.showTextAnalysis = false
       }
     })
+    .bindSheet($$this.showVoiceDictation, this.buildVoiceDictationSheet(), {
+      height: 460,
+      dragBar: true,
+      onDisappear: () => {
+        void this.voiceDictationService.shutdown()
+        this.showVoiceDictation = false
+        this.voiceState = 'idle'
+        this.resetVoiceDictationState()
+      }
+    })
   }
 
   @Builder
@@ -1664,6 +1911,186 @@ export struct NoteEditView {
         }
         .width('100%')
         .padding({ left: 24, right: 24 })
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
+  }
+
+  @Builder
+  buildVoiceDictationSheet() {
+    Column() {
+      Row() {
+        Column() {
+          Text('语音输入')
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
+
+          Text(
+            this.voiceState === 'starting'
+              ? '正在准备麦克风...'
+              : this.voiceState === 'recording'
+                ? '正在听写...'
+                : this.voiceState === 'stopping'
+                  ? '正在结束识别...'
+                  : this.voiceState === 'error'
+                    ? '识别失败'
+                    : '识别完成'
+          )
+            .fontSize(12)
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
+            .margin({ top: 4 })
+        }
+        .layoutWeight(1)
+
+        if (this.voiceDetectedTodoCommand && this.voiceTodoItems.length > 0) {
+          Text('待办指令')
+            .fontSize(12)
+            .fontColor(ThemeManager.getInstance().colors.primary)
+            .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+            .backgroundColor(ThemeManager.getInstance().colors.primarySoft)
+            .borderRadius(999)
+        }
+      }
+      .width('100%')
+      .padding({ left: 24, right: 24, top: 20, bottom: 12 })
+
+      Column() {
+        Text(this.voiceTranscript.trim() ? this.voiceTranscript : '点击麦克风开始说话，停止后可直接插入、润色或转为待办')
+          .fontSize(15)
+          .fontColor(this.voiceTranscript.trim() ? ThemeManager.getInstance().colors.textPrimary : ThemeManager.getInstance().colors.textTertiary)
+          .lineHeight(24)
+          .width('100%')
+          .padding(16)
+      }
+      .width('100%')
+      .margin({ left: 24, right: 24 })
+      .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
+      .borderRadius(14)
+
+      if (this.voiceDetectedTodoCommand && this.voiceTodoItems.length > 0) {
+        Column() {
+          Text('识别到的待办')
+            .fontSize(13)
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
+            .margin({ bottom: 8 })
+
+          Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
+            ForEach(this.voiceTodoItems, (todo: string) => {
+              Text(todo)
+                .fontSize(13)
+                .fontColor(ThemeManager.getInstance().colors.primary)
+                .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+                .backgroundColor(ThemeManager.getInstance().colors.primarySoft)
+                .borderRadius(10)
+                .margin({ right: 8, bottom: 8 })
+            }, (todo: string, index: number) => `${todo}-${index}`)
+          }
+        }
+        .width('100%')
+        .padding({ left: 24, right: 24, top: 16 })
+      }
+
+      if (this.voiceErrorMessage.trim()) {
+        Text(this.voiceErrorMessage)
+          .fontSize(13)
+          .fontColor(ThemeManager.getInstance().colors.danger)
+          .padding({ left: 24, right: 24, top: 12 })
+      }
+
+      if (this.voiceState === 'recording' || this.voiceState === 'starting' || this.voiceState === 'stopping') {
+        Row() {
+          Button(this.voiceActionLoading ? '处理中...' : '结束识别')
+            .fontSize(14)
+            .backgroundColor(ThemeManager.getInstance().colors.primary)
+            .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
+            .layoutWeight(1)
+            .height(40)
+            .onClick(async () => {
+              await this.stopVoiceDictation()
+            })
+
+          Button('取消')
+            .type(ButtonType.Normal)
+            .backgroundColor(Color.Transparent)
+            .fontColor(ThemeManager.getInstance().colors.textTertiary)
+            .layoutWeight(1)
+            .height(40)
+            .margin({ left: 12 })
+            .onClick(async () => {
+              await this.closeVoiceDictationSheet()
+            })
+        }
+        .width('100%')
+        .padding({ left: 24, right: 24, top: 20, bottom: 16 })
+      } else {
+        Row() {
+          Button('重新识别')
+            .type(ButtonType.Normal)
+            .backgroundColor(ThemeManager.getInstance().colors.surface)
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
+            .layoutWeight(1)
+            .height(40)
+            .onClick(async () => {
+              await this.startVoiceDictation()
+            })
+
+          Button('取消')
+            .type(ButtonType.Normal)
+            .backgroundColor(Color.Transparent)
+            .fontColor(ThemeManager.getInstance().colors.textTertiary)
+            .layoutWeight(1)
+            .height(40)
+            .margin({ left: 12 })
+            .onClick(async () => {
+              await this.closeVoiceDictationSheet()
+            })
+        }
+        .width('100%')
+        .padding({ left: 24, right: 24, top: 20, bottom: 12 })
+
+        if (this.voiceTranscript.trim()) {
+          Row() {
+            Button('直接插入')
+              .backgroundColor(ThemeManager.getInstance().colors.primary)
+              .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
+              .layoutWeight(1)
+              .height(40)
+              .enabled(!this.voiceActionLoading)
+              .onClick(() => {
+                this.applyVoiceDictationText()
+              })
+
+            Button('润色后插入')
+              .backgroundColor(ThemeManager.getInstance().colors.surface)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
+              .layoutWeight(1)
+              .height(40)
+              .margin({ left: 12 })
+              .enabled(!this.voiceActionLoading)
+              .onClick(async () => {
+                await this.applyVoiceDictationPolish()
+              })
+          }
+          .width('100%')
+          .padding({ left: 24, right: 24, bottom: 12 })
+
+          Row() {
+            Button('转为待办')
+              .backgroundColor(ThemeManager.getInstance().colors.surface)
+              .fontColor(ThemeManager.getInstance().colors.primary)
+              .layoutWeight(1)
+              .height(40)
+              .enabled(!this.voiceActionLoading)
+              .onClick(async () => {
+                await this.applyVoiceDictationTodos()
+              })
+          }
+          .width('100%')
+          .padding({ left: 24, right: 24, bottom: 20 })
+        }
       }
     }
     .width('100%')

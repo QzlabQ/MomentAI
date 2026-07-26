@@ -14,11 +14,15 @@
     },
     {
       "name": "internet_permission_reason",
-      "value": "需要网络权限来调用DeepSeek大模型API"
+      "value": "闇€瑕佺綉缁滄潈闄愭潵璋冪敤DeepSeek澶фā鍨婣PI"
     },
     {
       "name": "reminder_permission_reason",
-      "value": "需要提醒权限来在到期时发送待办通知"
+      "value": "闇€瑕佹彁閱掓潈闄愭潵鍦ㄥ埌鏈熸椂鍙戦€佸緟鍔為€氱煡"
+    },
+    {
+      "name": "microphone_permission_reason",
+      "value": "闇€瑕佹浔浣嶆潈闄愭潵杩涜璇煶杞枃"
     }
   ]
 }
