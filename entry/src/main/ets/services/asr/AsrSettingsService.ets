@@ -132,11 +132,11 @@ export class AsrSettingsService {
     const normalized: AlibabaAsrConfig = normalizeConfig(config)
 
     if (normalized.workspaceId.length === 0) {
-      return '璇峰厛閰嶇疆 ASR 宸ヤ綔绌洪棿 ID'
+      return '请先配置 ASR 工作空间 ID'
     }
 
     if (!this.validateApiKey(normalized.apiKey)) {
-      return '璇峰厛閰嶇疆鏈夋晥鐨?ASR API Key'
+      return '请先配置有效的 ASR API Key'
     }
 
     return ''

@@ -52,7 +52,18 @@ export default function asrSettingsServiceTest() {
       const invalid = createEmptyAlibabaAsrConfig()
       invalid.apiKey = 'sk-demo-1234567890'
 
-      expect(service.validateConfig(invalid)).assertEqual('璇峰厛閰嶇疆 ASR 宸ヤ綔绌洪棿 ID')
+      expect(service.validateConfig(invalid)).assertEqual('请先配置 ASR 工作空间 ID')
+      expect(service.hasUsableConfig()).assertFalse()
+    })
+
+    it('returns a Chinese validation message when api key is invalid', 0, () => {
+      const prefs = new InMemoryAsrPreferences()
+      const service = AsrSettingsService.createForTest(prefs)
+      const invalid = createEmptyAlibabaAsrConfig()
+      invalid.workspaceId = 'ws-cn-demo'
+      invalid.apiKey = 'demo-key'
+
+      expect(service.validateConfig(invalid)).assertEqual('请先配置有效的 ASR API Key')
       expect(service.hasUsableConfig()).assertFalse()
     })
   })
