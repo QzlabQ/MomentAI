@@ -5,6 +5,7 @@ import { notificationManager } from '@kit.NotificationKit'
 import { hilog } from '@kit.PerformanceAnalysisKit'
 import { ApiKeyService } from '../services/ApiKeyService'
 import { DataService } from '../services/DataService'
+import { AsrSettingsService } from '../services/asr/AsrSettingsService'
 import { ThemeManager } from '../theme/Theme'
 
 const DOMAIN = 0x0000
@@ -20,6 +21,10 @@ export default class EntryAbility extends UIAbility {
 
     ApiKeyService.getInstance().init(this.context).catch((error: Object) => {
       hilog.error(DOMAIN, 'testTag', 'Failed to initialize ApiKeyService. Cause: %{public}s', JSON.stringify(error))
+    })
+
+    AsrSettingsService.getInstance().init(this.context).catch((error: Object) => {
+      hilog.error(DOMAIN, 'testTag', 'Failed to initialize AsrSettingsService. Cause: %{public}s', JSON.stringify(error))
     })
 
     DataService.getInstance().init(this.context).then(async () => {
