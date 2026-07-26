@@ -9,11 +9,57 @@ const PREFS_KEY_WORKSPACE_ID: string = 'asr_workspace_id'
 const PREFS_KEY_API_KEY: string = 'asr_api_key'
 const PREFS_KEY_LANGUAGE: string = 'asr_language'
 const DEFAULT_LANGUAGE: 'zh-CN' = 'zh-CN'
+const ALIBABA_WS_HOST_SUFFIX: string = 'cn-beijing.maas.aliyuncs.com'
+const ALIBABA_PROTOCOL_PREFIXES: string[] = ['wss://', 'ws://', 'https://', 'http://']
+
+function normalizeWorkspaceIdInput(workspaceId: string): string {
+  let normalized: string = workspaceId.trim()
+  if (normalized.length === 0) {
+    return ''
+  }
+
+  const lowerCased: string = normalized.toLowerCase()
+  for (let index = 0; index < ALIBABA_PROTOCOL_PREFIXES.length; index++) {
+    const prefix: string = ALIBABA_PROTOCOL_PREFIXES[index]
+    if (lowerCased.startsWith(prefix)) {
+      normalized = normalized.slice(prefix.length)
+      break
+    }
+  }
+
+  const delimiters: string[] = ['/', '?', '#']
+  for (let index = 0; index < delimiters.length; index++) {
+    const delimiterIndex: number = normalized.indexOf(delimiters[index])
+    if (delimiterIndex >= 0) {
+      normalized = normalized.slice(0, delimiterIndex)
+    }
+  }
+
+  const hostSuffix: string = `.${ALIBABA_WS_HOST_SUFFIX}`
+  const normalizedLowerCase: string = normalized.toLowerCase()
+  if (normalizedLowerCase.endsWith(hostSuffix)) {
+    normalized = normalized.slice(0, normalized.length - hostSuffix.length)
+  }
+
+  if (normalized.endsWith('.')) {
+    normalized = normalized.slice(0, normalized.length - 1)
+  }
+
+  return normalized.trim().toLowerCase()
+}
+
+function isValidWorkspaceId(workspaceId: string): boolean {
+  if (workspaceId.length === 0) {
+    return false
+  }
+
+  return /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(workspaceId)
+}
 
 function normalizeConfig(config: AlibabaAsrConfig): AlibabaAsrConfig {
   return {
     provider: 'alibaba',
-    workspaceId: config.workspaceId.trim(),
+    workspaceId: normalizeWorkspaceIdInput(config.workspaceId),
     apiKey: config.apiKey.trim(),
     language: DEFAULT_LANGUAGE
   }
@@ -133,6 +179,10 @@ export class AsrSettingsService {
 
     if (normalized.workspaceId.length === 0) {
       return '请先配置 ASR 工作空间 ID'
+    }
+
+    if (!isValidWorkspaceId(normalized.workspaceId)) {
+      return '请填写正确的 ASR 工作空间 ID（例如 ws-cn-demo）'
     }
 
     if (!this.validateApiKey(normalized.apiKey)) {

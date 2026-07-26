@@ -11,6 +11,14 @@ import { MarkdownRenderer } from './MarkdownRenderer'
 import { VoiceDictationResult, VoiceDictationService } from '../services/voice/VoiceDictationService'
 import { VoiceTextRange, insertTextAtRange } from '../services/voice/VoiceTextUtils'
 import { VoiceDictationState } from '../services/voice/VoiceRecognitionTypes'
+import {
+  buildRecordingSourceBlock,
+  parseRecordingSourceBlock,
+  RecordingOrganizer,
+  RecordingSourceLink,
+  stripRecordingSourceBlock
+} from '../services/recording/RecordingOrganizer'
+import { RECORDING_UI_TEXT } from '../services/recording/RecordingUiText'
 
 @ComponentV2
 export struct NoteEditView {
@@ -72,6 +80,7 @@ export struct NoteEditView {
   @Local selectedTodosToAdd: boolean[] = []
   @Local isGeneratingTodos: boolean = false
   @Local hasTriedGenerateTodos: boolean = false
+  @Local isRecordingSourceOrganizing: boolean = false
   @Local showVoiceDictation: boolean = false
   @Local voiceState: VoiceDictationState = 'idle'
   @Local voiceTranscript: string = ''
@@ -84,6 +93,8 @@ export struct NoteEditView {
   @Local selectedImageUri: string = ''
   @Local isFavorite: boolean = false
   @Local isMarkdownPreview: boolean = false
+  @Local sourceRecordingId: string = ''
+  @Local sourceRecordingTitle: string = ''
   private contentController: TextAreaController = new TextAreaController()
   private voiceDictationService: VoiceDictationService = new VoiceDictationService()
   private voiceDictationResult: VoiceDictationResult | null = null
@@ -154,7 +165,7 @@ export struct NoteEditView {
         this.note = foundNote
         this.isNew = false
         this.title = this.note.title
-        this.content = this.note.content
+        this.content = this.applySourceRecordingLink(this.note.content)
         this.images = [...(this.note.images || [])]
         this.tags = [...(this.note.tags || [])]
         this.isFavorite = this.note.isFavorite || false
@@ -184,6 +195,8 @@ export struct NoteEditView {
       this.todoTexts = []
       this.todoChecked = []
       this.isFavorite = false
+      this.sourceRecordingId = ''
+      this.sourceRecordingTitle = ''
 
     }
   }
@@ -319,7 +332,9 @@ export struct NoteEditView {
       .map((text, i) => `${this.todoChecked[i] ? '[x]' : '[ ]'} ${text}`)
       .join('\n')
 
-    const finalContent = [...contentLines, todoContent].filter(Boolean).join('\n')
+    const finalContent = this.buildPersistedContent(
+      [...contentLines, todoContent].filter(Boolean).join('\n')
+    )
 
     const noteToSave = new Note(this.title, finalContent, [...this.images], [...this.tags])
     if (!this.isNew) {
@@ -508,6 +523,102 @@ export struct NoteEditView {
 
     this.content = result.text
     this.debounceSave()
+  }
+
+  private applySourceRecordingLink(content: string): string {
+    const sourceLink: RecordingSourceLink | null = parseRecordingSourceBlock(content)
+    if (sourceLink === null) {
+      this.sourceRecordingId = ''
+      this.sourceRecordingTitle = ''
+      return content
+    }
+
+    this.sourceRecordingId = sourceLink.recordingId
+    this.sourceRecordingTitle = sourceLink.recordingTitle
+    return stripRecordingSourceBlock(content)
+  }
+
+  private buildPersistedContent(content: string): string {
+    if (this.sourceRecordingId.length === 0) {
+      return content
+    }
+
+    const sourceBlock: string = buildRecordingSourceBlock({
+      recordingId: this.sourceRecordingId,
+      recordingTitle: this.sourceRecordingTitle
+    })
+    return [sourceBlock, content].filter((part: string) => part.trim().length > 0).join('\n\n')
+  }
+
+  private openSourceRecordingDetail(): void {
+    if (this.sourceRecordingId.length === 0) {
+      return
+    }
+
+    this.getUIContext().getRouter().pushUrl({
+      url: 'pages/RecordingDetailPage',
+      params: {
+        recordingId: this.sourceRecordingId
+      }
+    }).catch(() => {})
+  }
+
+  private openGeneratedNoteDetail(noteId: string): void {
+    if (noteId.trim().length === 0) {
+      return
+    }
+
+    this.getUIContext().getRouter().pushUrl({
+      url: 'pages/NoteEdit',
+      params: {
+        noteId
+      }
+    }).catch(() => {})
+  }
+
+  private buildRecordingOrganizeTranscriptText(): string {
+    const parts: string[] = []
+    if (this.content.trim().length > 0) {
+      parts.push(this.content.trim())
+    }
+
+    const todoText: string = this.todoTexts
+      .filter((text: string) => text.trim().length > 0)
+      .map((text: string, index: number) => `${this.todoChecked[index] ? '[x]' : '[ ]'} ${text.trim()}`)
+      .join('\n')
+    if (todoText.length > 0) {
+      parts.push(todoText)
+    }
+
+    return parts.join('\n\n').trim()
+  }
+
+  private async organizeSourceRecordingNote(): Promise<void> {
+    if (this.sourceRecordingId.length === 0 || this.isRecordingSourceOrganizing) {
+      return
+    }
+
+    const transcriptText: string = this.buildRecordingOrganizeTranscriptText()
+    if (transcriptText.length === 0) {
+      this.showToastMessage('当前笔记内容为空，无法整理录音')
+      return
+    }
+
+    this.isRecordingSourceOrganizing = true
+    try {
+      const organizer = RecordingOrganizer.createDefault()
+      const note = await organizer.createNoteFromRecording({
+        recordingId: this.sourceRecordingId,
+        title: this.sourceRecordingTitle.trim().length > 0 ? this.sourceRecordingTitle : this.title,
+        transcriptText
+      })
+      this.showToastMessage('AI整理完成')
+      this.openGeneratedNoteDetail(note.id)
+    } catch (error) {
+      this.showToastMessage(error instanceof Error ? error.message : 'AI整理录音失败，请稍后重试')
+    } finally {
+      this.isRecordingSourceOrganizing = false
+    }
   }
 
   private async startVoiceDictation(): Promise<void> {
@@ -934,6 +1045,44 @@ export struct NoteEditView {
               .margin({ bottom: 8 })
             }
 
+            if (this.sourceRecordingId.length > 0) {
+              Row() {
+                Column({ space: 4 }) {
+                  Text(RECORDING_UI_TEXT.sourceRecordingLabel)
+                    .fontSize(12)
+                    .fontColor(ThemeManager.getInstance().colors.textTertiary)
+
+                  Text(this.sourceRecordingTitle.length > 0 ? this.sourceRecordingTitle : this.sourceRecordingId)
+                    .fontSize(16)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(ThemeManager.getInstance().colors.textPrimary)
+
+                  Text(`查看录音详情：${this.sourceRecordingId}`)
+                    .fontSize(12)
+                    .fontColor(ThemeManager.getInstance().colors.primary)
+                }
+                .layoutWeight(1)
+
+                Button(RECORDING_UI_TEXT.openButton)
+                  .type(ButtonType.Normal)
+                  .fontSize(12)
+                  .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
+                  .backgroundColor(ThemeManager.getInstance().colors.primary)
+                  .height(32)
+                  .padding({ left: 14, right: 14 })
+                  .borderRadius(16)
+                  .onClick(() => {
+                    this.openSourceRecordingDetail()
+                  })
+              }
+              .width('100%')
+              .padding(16)
+              .margin({ left: 8, right: 8, bottom: 12 })
+              .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
+              .borderRadius(14)
+              .border({ width: 1, color: ThemeManager.getInstance().colors.border })
+            }
+
             if (!this.isPreview && !this.isMarkdownPreview) {
               TextArea({ text: this.content, controller: this.contentController, placeholder: '记录你的想法...' })
                 .fontSize(16)
@@ -1189,6 +1338,24 @@ export struct NoteEditView {
               this.showAIMenu = false
               this.openTextAnalysis()
             })
+
+            if (this.sourceRecordingId.length > 0 && !this.isPreview) {
+              Divider()
+                .color(ThemeManager.getInstance().colors.border)
+
+              Row() {
+                Text(this.isRecordingSourceOrganizing ? '整理录音中...' : '整理录音笔记')
+                  .fontSize(16)
+                  .fontColor(ThemeManager.getInstance().colors.textPrimary)
+                  .layoutWeight(1)
+              }
+              .width('100%')
+              .padding(12)
+              .onClick(() => {
+                this.showAIMenu = false
+                void this.organizeSourceRecordingNote()
+              })
+            }
 
             Divider()
               .color(ThemeManager.getInstance().colors.border)

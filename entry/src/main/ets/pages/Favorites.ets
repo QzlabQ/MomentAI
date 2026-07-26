@@ -1,5 +1,6 @@
 import { Note } from '../models/Note'
 import { DataService } from '../services/DataService'
+import { buildNoteDisplayTitle, buildNotePreviewText } from '../services/NotePreviewText'
 import { DateTimeFormatter } from '../utils/DateTimeFormatter'
 import { ThemeManager } from '../theme/Theme'
 import { DeviceUtils } from '../utils/DeviceUtils'
@@ -165,7 +166,7 @@ struct Favorites {
                   Row() {
                     Column() {
                       Column() {
-                        Text(note.title || note.content.split('\n')[0] || '无标题')
+                        Text(buildNoteDisplayTitle(note.title, note.content, '无标题'))
                           .fontSize(18)
                           .fontWeight(FontWeight.Medium)
                           .fontColor(ThemeManager.getInstance().colors.textPrimary)
@@ -173,8 +174,8 @@ struct Favorites {
                           .maxLines(1)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-                        if (note.content) {
-                          Text(note.content)
+                        if (buildNotePreviewText(note.content, !note.title)) {
+                          Text(buildNotePreviewText(note.content, !note.title))
                             .fontSize(14)
                             .fontColor(ThemeManager.getInstance().colors.textSecondary)
                             .width('100%')

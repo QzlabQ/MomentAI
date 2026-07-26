@@ -1,6 +1,11 @@
 import { getClient } from './llm/LLMFactory';
 import { LLMChatOptions, LLMClient, LLMMessage } from './llm/LLMClient';
 
+export interface StructuredNoteDraft {
+  title: string;
+  content: string;
+}
+
 export class AIService {
   private static instance: AIService | null = null;
   private static readonly MODEL: string = 'deepseek-v4-flash';
@@ -135,6 +140,40 @@ export class AIService {
     return responseText.split('\n').map((line: string) => line.trim()).filter((line: string) => line.length > 0);
   }
 
+  async generateStructuredNoteFromTranscript(
+    recordingTitle: string,
+    transcriptText: string,
+    requirement: string = ''
+  ): Promise<StructuredNoteDraft> {
+    let systemPrompt = `You convert a raw transcript into a clean plain-text note.
+Return exactly this format:
+TITLE: <short note title>
+BODY:
+<plain-text note body>
+
+Body requirements:
+- keep the note concise and readable
+- include a short summary paragraph
+- include a "Key Points" section
+- include an "Action Items" section when actions are present
+- include an "Open Questions" section when uncertainty remains
+- do not use markdown tables
+- do not wrap the response in code fences`;
+
+    if (requirement.trim().length > 0) {
+      systemPrompt += `\n- follow this extra instruction: ${requirement.trim()}`;
+    }
+
+    const userInput: string =
+      `Recording title: ${recordingTitle}\n` +
+      `Transcript:\n${transcriptText.trim()}`;
+    const responseText: string = await this.client.chat(
+      this.buildMessages(systemPrompt, userInput),
+      this.getLongFormChatOptions()
+    );
+    return this.parseStructuredNoteResponse(responseText, recordingTitle);
+  }
+
   private async streamText(systemPrompt: string, userInput: string, onChunk: (chunk: string) => void): Promise<void> {
     await this.client.streamChat(this.buildMessages(systemPrompt, userInput), {
       onToken: (token: string): void => {
@@ -148,6 +187,29 @@ export class AIService {
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userInput }
     ];
+  }
+
+  private parseStructuredNoteResponse(responseText: string, fallbackTitle: string): StructuredNoteDraft {
+    const normalized: string = responseText.replace(/\r/g, '').trim();
+    const defaultTitle: string = fallbackTitle.trim().length > 0 ? fallbackTitle.trim() : 'Recording Note';
+    if (normalized.length === 0) {
+      return {
+        title: defaultTitle,
+        content: ''
+      };
+    }
+
+    const titleMatch: RegExpMatchArray | null = normalized.match(/^TITLE:\s*(.+)$/m);
+    const bodyIndex: number = normalized.indexOf('BODY:');
+    const title: string = titleMatch?.[1]?.trim().length ? titleMatch[1].trim() : defaultTitle;
+    const content: string = bodyIndex >= 0
+      ? normalized.slice(bodyIndex + 'BODY:'.length).trim()
+      : normalized;
+
+    return {
+      title,
+      content
+    };
   }
 
   private getShortFormChatOptions(): LLMChatOptions {

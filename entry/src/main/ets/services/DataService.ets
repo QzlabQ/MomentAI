@@ -5,6 +5,8 @@ import { UIUtils } from '@kit.ArkUI'
 import { reminderAgentManager } from '@kit.BackgroundTasksKit'
 import { notificationManager } from '@kit.NotificationKit'
 import { ThemeType } from '../theme/Theme'
+import { createInMemoryRecordingRepository, RecordingRepository } from './recording/RecordingRepository'
+import { createRecordingRepository } from './recording/RecordingRepositoryFactory'
 
 const PREFERENCES_NAME = 'moment_data'
 const KEY_NOTES = 'notes'
@@ -56,6 +58,7 @@ interface RawRepeatConfig {
 export class DataService {
   private static instance: DataService
   private dataPreferences: preferences.Preferences | null = null
+  private recordingRepository: RecordingRepository = createInMemoryRecordingRepository()
 
   private constructor() {}
 
@@ -69,6 +72,7 @@ export class DataService {
   async init(context: Context): Promise<void> {
     try {
       this.dataPreferences = await preferences.getPreferences(context, PREFERENCES_NAME)
+      this.recordingRepository = await createRecordingRepository(context)
       
       // 检查是否已初始化
       const initialized = await this.dataPreferences.get(KEY_INITIALIZED, false) as boolean
@@ -82,6 +86,10 @@ export class DataService {
       let error = err as BusinessError
       console.error(`Failed to init DataService. Code: ${error.code}, message: ${error.message}`)
     }
+  }
+
+  getRecordingRepository(): RecordingRepository {
+    return this.recordingRepository
   }
 
   async getNotes(): Promise<Note[]> {

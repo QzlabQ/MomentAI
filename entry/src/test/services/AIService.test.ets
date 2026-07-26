@@ -106,6 +106,19 @@ export default function aiServiceTest() {
       expect(client.lastChatOptions?.connectTimeout).assertEqual(60000);
     });
 
+    it('parses structured note title and body from transcript organization output', 0, async () => {
+      const client = new FakeLLMClient();
+      client.chatResponse = 'TITLE: Weekly Sync\nBODY:\nSummary paragraph\n\nKey Points\n- point a';
+      const service: AIService = AIService.createForTest(client);
+
+      const result = await service.generateStructuredNoteFromTranscript('Weekly Sync Recording', 'raw transcript');
+
+      expect(result.title).assertEqual('Weekly Sync');
+      expect(result.content).assertContain('Summary paragraph');
+      expect(result.content).assertContain('Key Points');
+      expect(client.lastChatOptions?.readTimeout).assertEqual(120000);
+    });
+
     it('getInstance uses the factory-provided client through the singleton path', 0, async () => {
       const client = new FakeLLMClient();
       client.chatResponse = 'factory, singleton';

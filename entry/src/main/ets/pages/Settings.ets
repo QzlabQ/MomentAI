@@ -1,5 +1,7 @@
 import { DataService } from '../services/DataService'
 import { ApiKeyService } from '../services/ApiKeyService'
+import { AsrSettingsService } from '../services/asr/AsrSettingsService'
+import { RECORDING_UI_TEXT } from '../services/recording/RecordingUiText'
 import { ThemeManager, ThemeType, getThemePrimaryColor } from '../theme/Theme'
 import { DeviceUtils } from '../utils/DeviceUtils'
 
@@ -13,6 +15,12 @@ struct Settings {
   @Local hasCustomApiKey: boolean = false
   @Local apiKeyStatusMessage: string = ''
   @Local apiKeyStatusIsError: boolean = false
+  @Local showAsrInput: boolean = false
+  @Local asrWorkspaceIdInput: string = ''
+  @Local asrApiKeyInput: string = ''
+  @Local hasAsrConfig: boolean = false
+  @Local asrStatusMessage: string = ''
+  @Local asrStatusIsError: boolean = false
   @Local isLargeScreen: boolean = false
   @Local is2in1: boolean = false
 
@@ -21,6 +29,7 @@ struct Settings {
     this.selectedTheme = ThemeManager.getInstance().getType()
     this.hasCustomApiKey = ApiKeyService.getInstance().hasCustomKey()
     this.apiKeyStatusIsError = false
+    this.syncAsrSettings()
     this.isLargeScreen = DeviceUtils.isLargeScreen()
     this.is2in1 = DeviceUtils.is2in1()
   }
@@ -47,6 +56,22 @@ struct Settings {
       this.apiKeyStatusMessage = ''
       this.apiKeyStatusIsError = false
     }, 2000)
+  }
+
+  private clearAsrStatusSoon() {
+    setTimeout(() => {
+      this.asrStatusMessage = ''
+      this.asrStatusIsError = false
+    }, 2000)
+  }
+
+  private syncAsrSettings() {
+    const config = AsrSettingsService.getInstance().getConfig()
+    this.asrWorkspaceIdInput = config.workspaceId
+    this.asrApiKeyInput = config.apiKey
+    this.hasAsrConfig = AsrSettingsService.getInstance().hasUsableConfig()
+    this.asrStatusMessage = ''
+    this.asrStatusIsError = false
   }
 
   async saveApiKey() {
@@ -79,6 +104,50 @@ struct Settings {
     this.apiKeyStatusMessage = '已清除自定义 API Key，将使用默认 Key'
     this.apiKeyStatusIsError = false
     this.clearApiKeyStatusSoon()
+  }
+
+  async saveAsrConfig() {
+    const service = AsrSettingsService.getInstance()
+    const validationMessage = service.validateConfig({
+      provider: 'alibaba',
+      workspaceId: this.asrWorkspaceIdInput,
+      apiKey: this.asrApiKeyInput,
+      language: 'zh-CN'
+    })
+    if (validationMessage.length > 0) {
+      this.asrStatusMessage = validationMessage
+      this.asrStatusIsError = true
+      return
+    }
+
+    const saved = await service.saveConfig({
+      provider: 'alibaba',
+      workspaceId: this.asrWorkspaceIdInput,
+      apiKey: this.asrApiKeyInput,
+      language: 'zh-CN'
+    })
+    if (!saved) {
+      this.asrStatusMessage = '实时语音转写配置保存失败'
+      this.asrStatusIsError = true
+      return
+    }
+
+    this.hasAsrConfig = true
+    this.showAsrInput = false
+    this.asrStatusMessage = RECORDING_UI_TEXT.asrSaveSuccess
+    this.asrStatusIsError = false
+    this.clearAsrStatusSoon()
+  }
+
+  async clearAsrConfig() {
+    await AsrSettingsService.getInstance().clearConfig()
+    this.hasAsrConfig = false
+    this.showAsrInput = false
+    this.asrWorkspaceIdInput = ''
+    this.asrApiKeyInput = ''
+    this.asrStatusMessage = '实时语音转写配置已清除'
+    this.asrStatusIsError = false
+    this.clearAsrStatusSoon()
   }
 
   openPage(url: string): void {
@@ -156,6 +225,7 @@ struct Settings {
       Row({ space: 16 }) {
         Column({ space: 10 }) {
           this.ThemeSection()
+          this.NavigationRow('AI 助手', 'pages/AssistantPage')
           this.NavigationRow('关于', 'pages/About')
           this.NavigationRow('开发者功能', 'pages/DeveloperFeatures')
         }
@@ -164,6 +234,9 @@ struct Settings {
 
         Column() {
           this.ApiKeySection()
+          Blank()
+            .height(10)
+          this.AsrSection()
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
@@ -180,6 +253,7 @@ struct Settings {
           .alignItems(HorizontalAlign.Start)
 
           Column({ space: 10 }) {
+            this.NavigationRow('AI 助手', 'pages/AssistantPage')
             this.NavigationRow('关于', 'pages/About')
             this.NavigationRow('开发者功能', 'pages/DeveloperFeatures')
           }
@@ -189,12 +263,15 @@ struct Settings {
         .alignItems(VerticalAlign.Top)
 
         this.ApiKeySection()
+        this.AsrSection()
       }
       .width('100%')
     } else {
       Column({ space: 10 }) {
         this.ThemeSection()
         this.ApiKeySection()
+        this.AsrSection()
+        this.NavigationRow('AI 助手', 'pages/AssistantPage')
         this.NavigationRow('关于', 'pages/About')
         this.NavigationRow('开发者功能', 'pages/DeveloperFeatures')
       }
@@ -316,6 +393,124 @@ struct Settings {
               .fontColor(this.apiKeyStatusIsError ?
                 ThemeManager.getInstance().colors.danger :
                 ThemeManager.getInstance().colors.primary)
+              .width('100%')
+          }
+        }
+        .width('100%')
+        .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+      }
+    }
+    .width('100%')
+    .borderRadius(14)
+    .border({ width: 1, color: ThemeManager.getInstance().colors.border })
+    .backgroundColor(ThemeManager.getInstance().colors.surface)
+  }
+
+  @Builder
+  AsrSection() {
+    Column() {
+      Row() {
+        Text(RECORDING_UI_TEXT.asrSectionTitle)
+          .fontSize(16)
+          .fontColor(ThemeManager.getInstance().colors.textPrimary)
+          .layoutWeight(1)
+
+        if (this.hasAsrConfig) {
+          Text(RECORDING_UI_TEXT.asrConfigured)
+            .fontSize(13)
+            .fontColor(ThemeManager.getInstance().colors.primary)
+            .margin({ right: 8 })
+        }
+
+        this.DisclosureArrow(this.showAsrInput)
+      }
+      .width('100%')
+      .height(56)
+      .padding({ left: 20, right: 20 })
+      .onClick(() => {
+        this.showAsrInput = !this.showAsrInput
+      })
+
+      if (this.showAsrInput) {
+        Divider()
+          .color(ThemeManager.getInstance().colors.border)
+          .margin({ left: 20, right: 20 })
+
+        Column({ space: 12 }) {
+          Text(RECORDING_UI_TEXT.asrPrivacyNotice)
+            .fontSize(13)
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
+            .width('100%')
+
+          Text('当前仅支持阿里云实时语音转写，语言固定为中文。')
+            .fontSize(12)
+            .fontColor(ThemeManager.getInstance().colors.textTertiary)
+            .width('100%')
+
+          TextInput({
+            text: this.asrWorkspaceIdInput,
+            placeholder: RECORDING_UI_TEXT.asrWorkspaceIdPlaceholder
+          })
+            .fontSize(15)
+            .width('100%')
+            .height(44)
+            .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
+            .borderRadius(8)
+            .padding({ left: 12, right: 12 })
+            .type(InputType.Normal)
+            .onChange((value: string) => {
+              this.asrWorkspaceIdInput = value
+            })
+
+          TextInput({
+            text: this.asrApiKeyInput,
+            placeholder: RECORDING_UI_TEXT.asrApiKeyPlaceholder
+          })
+            .fontSize(15)
+            .width('100%')
+            .height(44)
+            .backgroundColor(ThemeManager.getInstance().colors.surfaceSoft)
+            .borderRadius(8)
+            .padding({ left: 12, right: 12 })
+            .type(InputType.Normal)
+            .onChange((value: string) => {
+              this.asrApiKeyInput = value
+            })
+
+          Row({ space: 12 }) {
+            Button('保存')
+              .fontSize(15)
+              .fontColor(Color.White)
+              .backgroundColor(ThemeManager.getInstance().colors.primary)
+              .borderRadius(8)
+              .height(40)
+              .layoutWeight(1)
+              .onClick(() => {
+                this.saveAsrConfig()
+              })
+
+            if (this.hasAsrConfig) {
+              Button('清除')
+                .fontSize(15)
+                .fontColor(ThemeManager.getInstance().colors.danger)
+                .backgroundColor(Color.Transparent)
+                .border({ width: 1, color: ThemeManager.getInstance().colors.danger })
+                .borderRadius(8)
+                .height(40)
+                .layoutWeight(1)
+                .onClick(() => {
+                  this.clearAsrConfig()
+                })
+            }
+          }
+          .width('100%')
+
+          if (this.asrStatusMessage) {
+            Text(this.asrStatusMessage)
+              .fontSize(13)
+              .fontColor(this.asrStatusIsError
+                ? ThemeManager.getInstance().colors.danger
+                : ThemeManager.getInstance().colors.primary)
               .width('100%')
           }
         }

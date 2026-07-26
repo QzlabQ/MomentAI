@@ -1,5 +1,6 @@
 import { Note } from '../models/Note'
 import { DataService } from '../services/DataService'
+import { buildNoteDisplayTitle, buildNotePreviewText } from '../services/NotePreviewText'
 import { DateTimeFormatter } from '../utils/DateTimeFormatter'
 import { ThemeManager } from '../theme/Theme'
 import { DeviceUtils } from '../utils/DeviceUtils'
@@ -97,7 +98,7 @@ struct SearchPage {
   }
 
   getFilteredContent(content: string): string {
-    return content.split('\n').filter(line => !line.startsWith('[ ]') && !line.startsWith('[x]')).join('\n').trim()
+    return buildNotePreviewText(content)
   }
 
   resetFilters(): void {
@@ -293,7 +294,7 @@ struct SearchPage {
             ListItem() {
               Column() {
                 Column() {
-                  Text(note.title)
+                  Text(buildNoteDisplayTitle(note.title, note.content, '无标题'))
                     .fontSize(18)
                     .fontWeight(FontWeight.Medium)
                     .fontColor(ThemeManager.getInstance().colors.textPrimary)

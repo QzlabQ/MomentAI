@@ -5,6 +5,7 @@ import { ThemeManager } from '../theme/Theme'
 import { DeviceUtils } from '../utils/DeviceUtils'
 import { NoteEditView } from '../components/NoteEditView'
 import { TodoEditView } from '../components/TodoEditView'
+import { buildNoteDisplayTitle, buildNotePreviewText } from '../services/NotePreviewText'
 
 interface NoteEditParam {
   noteId: string
@@ -107,6 +108,22 @@ struct Index {
       this.navigateToNewNote()
     } else {
       this.navigateToNewTodo()
+    }
+  }
+
+  openRecordingCapture(): void {
+    if (this.uiContext) {
+      this.uiContext.getRouter().pushUrl({
+        url: 'pages/RecordingCapturePage'
+      }).catch(() => {})
+    }
+  }
+
+  openRecordingLibrary(): void {
+    if (this.uiContext) {
+      this.uiContext.getRouter().pushUrl({
+        url: 'pages/RecordingLibraryPage'
+      }).catch(() => {})
     }
   }
 
@@ -548,10 +565,11 @@ struct Index {
 
           Row() {
             this.TabBarBuilder(0, '笔记', $r('app.media.note'))
+            this.CenterRecordingButton()
             this.TabBarBuilder(1, '待办', $r('app.media.to_do'))
           }
           .width('100%')
-          .height(64)
+          .height(76)
           .backgroundColor(ThemeManager.getInstance().colors.surface)
           .borderRadius({ topLeft: 12, topRight: 12 })
           
@@ -587,12 +605,45 @@ struct Index {
         .fontWeight(this.currentIndex === index ? FontWeight.Medium : FontWeight.Normal)
         .animation({ duration: 200, curve: Curve.EaseInOut })
     }
-    .width('50%')
+    .layoutWeight(1)
     .height(64)
     .justifyContent(FlexAlign.Center)
     .onClick(() => {
       this.tabsController.changeIndex(index)
     })
+  }
+
+  @Builder
+  CenterRecordingButton() {
+    Column() {
+      Button() {
+        Image($r('app.media.microphone'))
+          .width(22)
+          .height(22)
+      }
+      .width(56)
+      .height(56)
+      .type(ButtonType.Circle)
+      .backgroundColor(ThemeManager.getInstance().colors.primary)
+      .shadow({
+        radius: 18,
+        color: ThemeManager.getInstance().colors.overlayLight,
+        offsetX: 0,
+        offsetY: 8
+      })
+      .onClick(() => {
+        this.openRecordingCapture()
+      })
+
+      Text('录音')
+        .fontSize(11)
+        .fontColor(ThemeManager.getInstance().colors.textTertiary)
+        .margin({ top: 4 })
+    }
+    .width(88)
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
+    .margin({ top: -18 })
   }
 
   /** Notion 风格侧边栏（仅大屏使用） */
@@ -624,6 +675,12 @@ struct Index {
         } else {
           this.openTrashPage()
         }
+      })
+      this.SideBarAction('录音', $r('app.media.microphone'), () => {
+        this.openRecordingCapture()
+      })
+      this.SideBarAction('录音库', $r('app.media.top'), () => {
+        this.openRecordingLibrary()
       })
       this.SideBarAction('设置', $r('app.media.menu'), () => {
         this.getUIContext().getRouter().pushUrl({
@@ -1051,7 +1108,7 @@ struct NotesPage {
 
                       Column() {
                         Column() {
-                          Text(note.title || note.content.split('\n')[0] || '')
+                          Text(buildNoteDisplayTitle(note.title, note.content, ''))
                             .fontSize(18)
                             .fontWeight(FontWeight.Medium)
                             .fontColor(ThemeManager.getInstance().colors.textPrimary)
@@ -1342,9 +1399,7 @@ struct NoteContent {
   @Param skipFirstLine: boolean = false
 
   getFilteredContent(): string {
-    const lines = this.note.content.split('\n').filter(line => !line.startsWith('[ ]') && !line.startsWith('[x]'))
-    const startIndex = this.skipFirstLine ? 1 : 0
-    return lines.slice(startIndex).join('\n').trim()
+    return buildNotePreviewText(this.note.content, this.skipFirstLine)
   }
 
   build() {

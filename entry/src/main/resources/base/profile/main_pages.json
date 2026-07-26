@@ -12,6 +12,10 @@
     "pages/DeepSeekChat",
     "pages/NativeMathTest",
     "pages/CompletedTodos",
-    "pages/Favorites"
+    "pages/Favorites",
+    "pages/RecordingCapturePage",
+    "pages/RecordingLibraryPage",
+    "pages/RecordingDetailPage",
+    "pages/AssistantPage"
   ]
 }
