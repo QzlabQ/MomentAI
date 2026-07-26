@@ -2,20 +2,47 @@
 #include <string>
 #include <vector>
 
-// 混淆密钥（硬编码在编译后的 .so 中，ArkTS 层不可见）
 static const unsigned char OBFUSCATION_KEY[] = {
     0x4D, 0x6F, 0x6D, 0x65, 0x6E, 0x74, 0x5F, 0x53,
     0x65, 0x63, 0x72, 0x65, 0x74, 0x4B, 0x65, 0x79,
     0x5F, 0x32, 0x30, 0x32, 0x35, 0x5F, 0x48, 0x61,
     0x72, 0x6D, 0x6F, 0x6E, 0x79, 0x4F, 0x53, 0x21
 };
-static const int KEY_LEN = sizeof(OBFUSCATION_KEY) / sizeof(OBFUSCATION_KEY[0]);
+static const size_t KEY_LEN = sizeof(OBFUSCATION_KEY) / sizeof(OBFUSCATION_KEY[0]);
 
-// Base64 编码表
 static const char BASE64_CHARS[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-// Base64 编码
+static bool ReadUtf8Arg(napi_env env, napi_value value, std::string& output) {
+    size_t strLen = 0;
+    if (napi_get_value_string_utf8(env, value, nullptr, 0, &strLen) != napi_ok) {
+        output.clear();
+        return false;
+    }
+
+    std::vector<char> buffer(strLen + 1, '\0');
+    size_t copied = 0;
+    if (napi_get_value_string_utf8(env, value, buffer.data(), buffer.size(), &copied) != napi_ok) {
+        output.clear();
+        return false;
+    }
+
+    output.assign(buffer.data(), copied);
+    return true;
+}
+
+static napi_value CreateStringResult(napi_env env, const std::string& value) {
+    napi_value result;
+    napi_create_string_utf8(env, value.c_str(), value.length(), &result);
+    return result;
+}
+
+static napi_value CreateBooleanResult(napi_env env, bool value) {
+    napi_value result;
+    napi_get_boolean(env, value, &result);
+    return result;
+}
+
 static std::string base64Encode(const std::vector<unsigned char>& data) {
     std::string result;
     int i = 0;
@@ -58,7 +85,6 @@ static std::string base64Encode(const std::vector<unsigned char>& data) {
     return result;
 }
 
-// Base64 解码
 static std::vector<unsigned char> base64Decode(const std::string& encoded) {
     std::vector<unsigned char> result;
     int i = 0;
@@ -70,7 +96,6 @@ static std::vector<unsigned char> base64Decode(const std::string& encoded) {
 
     while (len-- && encoded[pos] != '=') {
         char c = encoded[pos++];
-        // 查找字符在 Base64 表中的位置
         int idx = -1;
         for (int k = 0; k < 64; k++) {
             if (BASE64_CHARS[k] == c) {
@@ -78,9 +103,11 @@ static std::vector<unsigned char> base64Decode(const std::string& encoded) {
                 break;
             }
         }
-        if (idx == -1) continue;
+        if (idx == -1) {
+            continue;
+        }
 
-        charArray4[i++] = (unsigned char)idx;
+        charArray4[i++] = static_cast<unsigned char>(idx);
         if (i == 4) {
             charArray3[0] = (charArray4[0] << 2) + ((charArray4[1] & 0x30) >> 4);
             charArray3[1] = ((charArray4[1] & 0xf) << 4) + ((charArray4[2] & 0x3c) >> 2);
@@ -107,85 +134,66 @@ static std::vector<unsigned char> base64Decode(const std::string& encoded) {
     return result;
 }
 
-// XOR 加密
 static std::vector<unsigned char> xorEncrypt(const std::string& plaintext) {
     std::vector<unsigned char> result;
     size_t len = plaintext.size();
     for (size_t i = 0; i < len; i++) {
-        result.push_back((unsigned char)plaintext[i] ^ OBFUSCATION_KEY[i % KEY_LEN]);
+        result.push_back(static_cast<unsigned char>(plaintext[i]) ^ OBFUSCATION_KEY[i % KEY_LEN]);
     }
     return result;
 }
 
-// XOR 解密
 static std::string xorDecrypt(const std::vector<unsigned char>& ciphertext) {
     std::string result;
     size_t len = ciphertext.size();
     for (size_t i = 0; i < len; i++) {
-        result += (char)(ciphertext[i] ^ OBFUSCATION_KEY[i % KEY_LEN]);
+        result += static_cast<char>(ciphertext[i] ^ OBFUSCATION_KEY[i % KEY_LEN]);
     }
     return result;
 }
 
-// 加密 API Key：XOR + Base64
 static napi_value EncryptApiKey(napi_env env, napi_callback_info info) {
     size_t argc = 1;
     napi_value args[1];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
 
-    size_t strLen = 0;
-    napi_get_value_string_utf8(env, args[0], nullptr, 0, &strLen);
-    std::string plainKey(strLen, '\0');
-    napi_get_value_string_utf8(env, args[0], &plainKey[0], strLen + 1, &strLen);
+    std::string plainKey;
+    if (!ReadUtf8Arg(env, args[0], plainKey)) {
+        return CreateStringResult(env, "");
+    }
 
-    // XOR 加密
-    std::vector<unsigned char> encrypted = xorEncrypt(plainKey);
-    // Base64 编码
-    std::string encoded = base64Encode(encrypted);
-
-    napi_value result;
-    napi_create_string_utf8(env, encoded.c_str(), encoded.length(), &result);
-    return result;
+    const std::vector<unsigned char> encrypted = xorEncrypt(plainKey);
+    const std::string encoded = base64Encode(encrypted);
+    return CreateStringResult(env, encoded);
 }
 
-// 解密 API Key：Base64 解码 + XOR
 static napi_value DecryptApiKey(napi_env env, napi_callback_info info) {
     size_t argc = 1;
     napi_value args[1];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
 
-    size_t strLen = 0;
-    napi_get_value_string_utf8(env, args[0], nullptr, 0, &strLen);
-    std::string encodedKey(strLen, '\0');
-    napi_get_value_string_utf8(env, args[0], &encodedKey[0], strLen + 1, &strLen);
+    std::string encodedKey;
+    if (!ReadUtf8Arg(env, args[0], encodedKey)) {
+        return CreateStringResult(env, "");
+    }
 
-    // Base64 解码
-    std::vector<unsigned char> decoded = base64Decode(encodedKey);
-    // XOR 解密
-    std::string decrypted = xorDecrypt(decoded);
-
-    napi_value result;
-    napi_create_string_utf8(env, decrypted.c_str(), decrypted.length(), &result);
-    return result;
+    const std::vector<unsigned char> decoded = base64Decode(encodedKey);
+    const std::string decrypted = xorDecrypt(decoded);
+    return CreateStringResult(env, decrypted);
 }
 
-// 校验 API Key 格式（非空且长度合理）
 static napi_value ValidateApiKey(napi_env env, napi_callback_info info) {
     size_t argc = 1;
     napi_value args[1];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
 
-    size_t strLen = 0;
-    napi_get_value_string_utf8(env, args[0], nullptr, 0, &strLen);
-    std::string apiKey(strLen, '\0');
-    napi_get_value_string_utf8(env, args[0], &apiKey[0], strLen + 1, &strLen);
+    std::string apiKey;
+    if (!ReadUtf8Arg(env, args[0], apiKey)) {
+        return CreateBooleanResult(env, false);
+    }
 
-    // 简单校验：非空且以 sk- 开头（DeepSeek API Key 格式）
-    bool valid = apiKey.length() > 10 && apiKey.substr(0, 3) == "sk-";
-
-    napi_value result;
-    napi_get_boolean(env, valid, &result);
-    return result;
+    const bool valid = apiKey.length() > 10 && apiKey.substr(0, 3) == "sk-";
+    return CreateBooleanResult(env, valid);
 }
 
 EXTERN_C_START

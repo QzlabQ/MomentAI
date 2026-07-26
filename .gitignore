@@ -22,3 +22,5 @@ haptest-*.tgz
 entry/src/main/ets/config/ApiConfig.generated.ets
 /todo.md
 /.vscode
+skills-lock.json
+.claude

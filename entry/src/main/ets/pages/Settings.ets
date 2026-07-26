@@ -12,6 +12,7 @@ struct Settings {
   @Local apiKeyInput: string = ''
   @Local hasCustomApiKey: boolean = false
   @Local apiKeyStatusMessage: string = ''
+  @Local apiKeyStatusIsError: boolean = false
   @Local isLargeScreen: boolean = false
   @Local is2in1: boolean = false
 
@@ -19,6 +20,7 @@ struct Settings {
     this.uiContext = this.getUIContext()
     this.selectedTheme = ThemeManager.getInstance().getType()
     this.hasCustomApiKey = ApiKeyService.getInstance().hasCustomKey()
+    this.apiKeyStatusIsError = false
     this.isLargeScreen = DeviceUtils.isLargeScreen()
     this.is2in1 = DeviceUtils.is2in1()
   }
@@ -40,22 +42,33 @@ struct Settings {
     await DataService.getInstance().saveTheme(theme)
   }
 
+  private clearApiKeyStatusSoon() {
+    setTimeout(() => {
+      this.apiKeyStatusMessage = ''
+      this.apiKeyStatusIsError = false
+    }, 2000)
+  }
+
   async saveApiKey() {
     const key = this.apiKeyInput.trim()
     if (!key) {
-      this.apiKeyStatusMessage = '请输入API Key'
+      this.apiKeyStatusMessage = '请输入 API Key'
+      this.apiKeyStatusIsError = true
       return
     }
     if (!ApiKeyService.getInstance().validateApiKey(key)) {
-      this.apiKeyStatusMessage = 'API Key格式不正确（应以sk-开头）'
+      this.apiKeyStatusMessage = 'API Key 格式不正确，仅支持以 sk- 开头的 DeepSeek 官方 Key'
+      this.apiKeyStatusIsError = true
       return
     }
+
     await ApiKeyService.getInstance().saveApiKey(key)
     this.hasCustomApiKey = true
     this.showApiKeyInput = false
     this.apiKeyInput = ''
-    this.apiKeyStatusMessage = 'API Key已保存'
-    setTimeout(() => { this.apiKeyStatusMessage = '' }, 2000)
+    this.apiKeyStatusMessage = 'API Key 已保存'
+    this.apiKeyStatusIsError = false
+    this.clearApiKeyStatusSoon()
   }
 
   async clearApiKey() {
@@ -63,8 +76,9 @@ struct Settings {
     this.hasCustomApiKey = false
     this.showApiKeyInput = false
     this.apiKeyInput = ''
-    this.apiKeyStatusMessage = '已清除自定义API Key，将使用默认Key'
-    setTimeout(() => { this.apiKeyStatusMessage = '' }, 2000)
+    this.apiKeyStatusMessage = '已清除自定义 API Key，将使用默认 Key'
+    this.apiKeyStatusIsError = false
+    this.clearApiKeyStatusSoon()
   }
 
   openPage(url: string): void {
@@ -246,12 +260,17 @@ struct Settings {
           .margin({ left: 20, right: 20 })
 
         Column({ space: 12 }) {
-          Text('配置自定义API Key后，所有AI功能将使用您的Key。未配置时使用默认Key。')
+          Text('配置自定义 DeepSeek API Key 后，所有 AI 功能将使用您的 Key。未配置时使用默认 Key。')
             .fontSize(13)
             .fontColor(ThemeManager.getInstance().colors.textSecondary)
             .width('100%')
 
-          TextInput({ text: this.apiKeyInput, placeholder: '输入API Key (sk-...)' })
+          Text('仅支持 DeepSeek 官方 API Key，格式示例：sk-...')
+            .fontSize(12)
+            .fontColor(ThemeManager.getInstance().colors.textTertiary)
+            .width('100%')
+
+          TextInput({ text: this.apiKeyInput, placeholder: '输入 API Key (sk-...)' })
             .fontSize(15)
             .width('100%')
             .height(44)
@@ -294,7 +313,9 @@ struct Settings {
           if (this.apiKeyStatusMessage) {
             Text(this.apiKeyStatusMessage)
               .fontSize(13)
-              .fontColor(ThemeManager.getInstance().colors.primary)
+              .fontColor(this.apiKeyStatusIsError ?
+                ThemeManager.getInstance().colors.danger :
+                ThemeManager.getInstance().colors.primary)
               .width('100%')
           }
         }
