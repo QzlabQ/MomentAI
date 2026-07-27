@@ -11,6 +11,16 @@ import { MarkdownRenderer } from './MarkdownRenderer'
 import { VoiceDictationResult, VoiceDictationService } from '../services/voice/VoiceDictationService'
 import { VoiceTextRange, insertTextAtRange } from '../services/voice/VoiceTextUtils'
 import { VoiceDictationState } from '../services/voice/VoiceRecognitionTypes'
+import { OrganizationResult, OrganizationTemplateId } from '../models/RecordingOrganization'
+import {
+  NOTE_BACKGROUND_PRESETS,
+  NoteBackgroundDescriptor,
+  NoteBackgroundPreset,
+  buildImageBackgroundValue,
+  buildPresetBackgroundValue,
+  isPresetSelected,
+  parseNoteBackground
+} from '../models/NoteBackground'
 import {
   buildRecordingSourceBlock,
   parseRecordingSourceBlock,
@@ -18,7 +28,10 @@ import {
   RecordingSourceLink,
   stripRecordingSourceBlock
 } from '../services/recording/RecordingOrganizer'
+import { OrganizationHistoryStore } from '../services/recording/organize/OrganizationHistoryStore'
+import { RecordingOrganizeService } from '../services/recording/organize/RecordingOrganizeService'
 import { RECORDING_UI_TEXT } from '../services/recording/RecordingUiText'
+import { RecordingOrganizationSheet } from './recording/RecordingOrganizationSheet'
 
 @ComponentV2
 export struct NoteEditView {
@@ -81,6 +94,11 @@ export struct NoteEditView {
   @Local isGeneratingTodos: boolean = false
   @Local hasTriedGenerateTodos: boolean = false
   @Local isRecordingSourceOrganizing: boolean = false
+  @Local showRecordingSourceOrganizeSheet: boolean = false
+  @Local sourceOrganizeTemplateId: OrganizationTemplateId = 'ideaDigest'
+  @Local sourceOrganizeResult: OrganizationResult | null = null
+  @Local sourceOrganizeDraftTitle: string = ''
+  @Local sourceOrganizeSelectedTodoIds: string[] = []
   @Local showVoiceDictation: boolean = false
   @Local voiceState: VoiceDictationState = 'idle'
   @Local voiceTranscript: string = ''
@@ -93,11 +111,14 @@ export struct NoteEditView {
   @Local selectedImageUri: string = ''
   @Local isFavorite: boolean = false
   @Local isMarkdownPreview: boolean = false
+  @Local noteBackground: string = ''
+  @Local showBackgroundPicker: boolean = false
   @Local sourceRecordingId: string = ''
   @Local sourceRecordingTitle: string = ''
   private contentController: TextAreaController = new TextAreaController()
   private voiceDictationService: VoiceDictationService = new VoiceDictationService()
   private voiceDictationResult: VoiceDictationResult | null = null
+  private organizeHistoryStore: OrganizationHistoryStore = new OrganizationHistoryStore()
 
   async aboutToAppear() {
     this.uiContext = this.getUIContext()
@@ -106,6 +127,10 @@ export struct NoteEditView {
 
     // 从 DataService 加载标签
     this.predefinedTags = await DataService.getInstance().getAllTags()
+    const hostContext = this.uiContext?.getHostContext()
+    if (hostContext) {
+      await this.organizeHistoryStore.init(hostContext)
+    }
 
     await this.loadNote()
 
@@ -166,9 +191,11 @@ export struct NoteEditView {
         this.isNew = false
         this.title = this.note.title
         this.content = this.applySourceRecordingLink(this.note.content)
+        await this.restoreSourceRecordingLinkFromRepository(this.note.id)
         this.images = [...(this.note.images || [])]
         this.tags = [...(this.note.tags || [])]
         this.isFavorite = this.note.isFavorite || false
+        this.noteBackground = this.note.background || ''
 
         const todoLines = this.content.split('\n').filter(line => line.startsWith('[ ]') || line.startsWith('[x]'))
         this.todoTexts = todoLines.map(line => line.substring(3).trim())
@@ -195,6 +222,7 @@ export struct NoteEditView {
       this.todoTexts = []
       this.todoChecked = []
       this.isFavorite = false
+      this.noteBackground = ''
       this.sourceRecordingId = ''
       this.sourceRecordingTitle = ''
 
@@ -337,6 +365,7 @@ export struct NoteEditView {
     )
 
     const noteToSave = new Note(this.title, finalContent, [...this.images], [...this.tags])
+    noteToSave.background = this.noteBackground
     if (!this.isNew) {
       noteToSave.id = this.note.id
       noteToSave.createdAt = this.note.createdAt
@@ -423,6 +452,44 @@ export struct NoteEditView {
     this.note.isFavorite = this.isFavorite
     await DataService.getInstance().setNoteFavorite(this.note.id, this.isFavorite)
     this.showToastMessage(this.isFavorite ? '已加入收藏夹' : '已取消收藏')
+  }
+
+  private async applyBackground(value: string): Promise<void> {
+    this.noteBackground = value
+    if (!this.isNew) {
+      this.note.background = value
+      await DataService.getInstance().setNoteBackground(this.note.id, value)
+    } else {
+      this.debounceSave()
+    }
+  }
+
+  private selectPresetBackground(id: string): void {
+    void this.applyBackground(buildPresetBackgroundValue(id))
+  }
+
+  private clearBackground(): void {
+    void this.applyBackground('')
+  }
+
+  private async selectCustomBackgroundImage(): Promise<void> {
+    try {
+      const photoSelectOptions = new photoAccessHelper.PhotoSelectOptions()
+      photoSelectOptions.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE
+      photoSelectOptions.maxSelectNumber = 1
+
+      const photoPicker = new photoAccessHelper.PhotoViewPicker()
+      const photoSelectResult = await photoPicker.select(photoSelectOptions)
+
+      if (photoSelectResult && photoSelectResult.photoUris && photoSelectResult.photoUris.length > 0) {
+        await this.applyBackground(buildImageBackgroundValue(photoSelectResult.photoUris[0]))
+      }
+    } catch (err) {
+      const error = err as BusinessError
+      if (error.code !== 201) {
+        this.showToastMessage('选择背景图片失败')
+      }
+    }
   }
 
   addTodoItem(): void {
@@ -538,6 +605,22 @@ export struct NoteEditView {
     return stripRecordingSourceBlock(content)
   }
 
+  private async restoreSourceRecordingLinkFromRepository(noteId: string): Promise<void> {
+    if (noteId.trim().length === 0 || this.sourceRecordingId.length > 0) {
+      return
+    }
+
+    const repository = DataService.getInstance().getRecordingRepository()
+    const recordingIds: string[] = await repository.listRecordingIdsForNote(noteId)
+    if (recordingIds.length === 0) {
+      return
+    }
+
+    this.sourceRecordingId = recordingIds[0]
+    const recording = await repository.getRecording(this.sourceRecordingId)
+    this.sourceRecordingTitle = recording?.title ?? ''
+  }
+
   private buildPersistedContent(content: string): string {
     if (this.sourceRecordingId.length === 0) {
       return content
@@ -593,6 +676,22 @@ export struct NoteEditView {
     return parts.join('\n\n').trim()
   }
 
+  private openSourceRecordingOrganizationSheet(): void {
+    this.sourceOrganizeTemplateId = 'ideaDigest'
+    this.sourceOrganizeResult = null
+    this.sourceOrganizeDraftTitle = ''
+    this.sourceOrganizeSelectedTodoIds = []
+    this.showRecordingSourceOrganizeSheet = true
+  }
+
+  private toggleSourceOrganizeTodo(todoId: string): void {
+    if (this.sourceOrganizeSelectedTodoIds.includes(todoId)) {
+      this.sourceOrganizeSelectedTodoIds = this.sourceOrganizeSelectedTodoIds.filter((id: string) => id !== todoId)
+    } else {
+      this.sourceOrganizeSelectedTodoIds = [...this.sourceOrganizeSelectedTodoIds, todoId]
+    }
+  }
+
   private async organizeSourceRecordingNote(): Promise<void> {
     if (this.sourceRecordingId.length === 0 || this.isRecordingSourceOrganizing) {
       return
@@ -606,8 +705,8 @@ export struct NoteEditView {
 
     this.isRecordingSourceOrganizing = true
     try {
-      const organizer = RecordingOrganizer.createDefault()
-      const note = await organizer.createNoteFromRecording({
+      const organizer: RecordingOrganizer = RecordingOrganizer.createDefault()
+      const note: Note = await organizer.createNoteFromRecording({
         recordingId: this.sourceRecordingId,
         title: this.sourceRecordingTitle.trim().length > 0 ? this.sourceRecordingTitle : this.title,
         transcriptText
@@ -616,6 +715,63 @@ export struct NoteEditView {
       this.openGeneratedNoteDetail(note.id)
     } catch (error) {
       this.showToastMessage(error instanceof Error ? error.message : 'AI整理录音失败，请稍后重试')
+    } finally {
+      this.isRecordingSourceOrganizing = false
+    }
+  }
+
+  private async runSourceRecordingOrganization(): Promise<void> {
+    if (this.sourceRecordingId.length === 0 || this.isRecordingSourceOrganizing) {
+      return
+    }
+
+    const transcriptText: string = this.buildRecordingOrganizeTranscriptText()
+    if (transcriptText.length === 0) {
+      this.showToastMessage('当前笔记内容为空，无法整理录音')
+      return
+    }
+
+    this.isRecordingSourceOrganizing = true
+    try {
+      const service = RecordingOrganizeService.createWithRepository(
+        DataService.getInstance().getRecordingRepository()
+      )
+      const result = await service.organize({
+        recordingId: this.sourceRecordingId,
+        recordingTitle: this.sourceRecordingTitle.trim().length > 0 ? this.sourceRecordingTitle : this.title,
+        transcriptText,
+        templateId: this.sourceOrganizeTemplateId
+      })
+      this.sourceOrganizeResult = result
+      this.sourceOrganizeDraftTitle = result.title
+      this.sourceOrganizeSelectedTodoIds = result.todoSuggestions.map((todo) => todo.id)
+      this.showRecordingSourceOrganizeSheet = true
+    } catch (error) {
+      this.showToastMessage(error instanceof Error ? error.message : '录音整理失败，请稍后重试')
+    } finally {
+      this.isRecordingSourceOrganizing = false
+    }
+  }
+
+  private async saveSourceOrganization(): Promise<void> {
+    if (this.sourceOrganizeResult === null || this.isRecordingSourceOrganizing) {
+      return
+    }
+
+    this.isRecordingSourceOrganizing = true
+    try {
+      const service = RecordingOrganizeService.createWithRepository(
+        DataService.getInstance().getRecordingRepository()
+      )
+      this.sourceOrganizeResult.title = this.sourceOrganizeDraftTitle.trim()
+      const savedNote = await service.saveAsNote(this.sourceOrganizeResult)
+      await service.confirmTodos(this.sourceOrganizeResult, this.sourceOrganizeSelectedTodoIds)
+      await this.organizeHistoryStore.save(this.sourceOrganizeResult)
+      this.showRecordingSourceOrganizeSheet = false
+      this.showToastMessage('AI 整理完成')
+      this.openGeneratedNoteDetail(savedNote.id)
+    } catch (error) {
+      this.showToastMessage(error instanceof Error ? error.message : '录音整理保存失败')
     } finally {
       this.isRecordingSourceOrganizing = false
     }
@@ -778,8 +934,36 @@ export struct NoteEditView {
     }
   }
 
+  @Builder
+  buildBackgroundLayer() {
+    if (parseNoteBackground(this.noteBackground).kind === 'solid') {
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor(parseNoteBackground(this.noteBackground).colors[0])
+    } else if (parseNoteBackground(this.noteBackground).kind === 'gradient') {
+      Column()
+        .width('100%')
+        .height('100%')
+        .linearGradient({
+          angle: 160,
+          colors: [
+            [parseNoteBackground(this.noteBackground).colors[0], 0.0],
+            [parseNoteBackground(this.noteBackground).colors[1], 1.0]
+          ]
+        })
+    } else if (parseNoteBackground(this.noteBackground).kind === 'image') {
+      Image(parseNoteBackground(this.noteBackground).imageUri)
+        .width('100%')
+        .height('100%')
+        .objectFit(ImageFit.Cover)
+    }
+  }
+
   build() {
     Stack({ alignContent: Alignment.TopEnd }) {
+      this.buildBackgroundLayer()
+
       Column() {
         // 安全区域占位
         Blank()
@@ -1257,7 +1441,9 @@ export struct NoteEditView {
       .width('100%')
       .height('100%')
       .alignItems(HorizontalAlign.Center)
-    .backgroundColor(ThemeManager.getInstance().colors.bg)
+    .backgroundColor(parseNoteBackground(this.noteBackground).kind === 'default'
+      ? ThemeManager.getInstance().colors.bg
+      : Color.Transparent)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .bindSheet($$this.showTagManager, this.buildTagManagerSheet(), {
       height: 400,
@@ -1277,7 +1463,23 @@ export struct NoteEditView {
           })
 
         Column() {
+          Row() {
+            Text('设置背景')
+              .fontSize(16)
+              .fontColor(ThemeManager.getInstance().colors.textPrimary)
+              .layoutWeight(1)
+          }
+          .width('100%')
+          .padding(12)
+          .onClick(() => {
+            this.showMenu = false
+            this.showBackgroundPicker = true
+          })
+
           if (!this.isNew) {
+            Divider()
+              .color(ThemeManager.getInstance().colors.border)
+
             Row() {
               Text('删除笔记')
                 .fontSize(16)
@@ -1353,7 +1555,7 @@ export struct NoteEditView {
               .padding(12)
               .onClick(() => {
                 this.showAIMenu = false
-                void this.organizeSourceRecordingNote()
+                this.openSourceRecordingOrganizationSheet()
               })
             }
 
@@ -1384,6 +1586,35 @@ export struct NoteEditView {
       }
 
       // 自定义Toast组件，不使用bindSheet避免与分析面板冲突
+      if (this.showRecordingSourceOrganizeSheet) {
+        RecordingOrganizationSheet({
+          titleText: '整理录音笔记',
+          templateId: this.sourceOrganizeTemplateId,
+          draftTitle: this.sourceOrganizeDraftTitle,
+          isRunning: this.isRecordingSourceOrganizing,
+          result: this.sourceOrganizeResult,
+          selectedTodoIds: this.sourceOrganizeSelectedTodoIds,
+          onTemplateIdChange: (value: OrganizationTemplateId) => {
+            this.sourceOrganizeTemplateId = value
+          },
+          onDraftTitleChange: (value: string) => {
+            this.sourceOrganizeDraftTitle = value
+          },
+          onToggleTodo: (todoId: string) => {
+            this.toggleSourceOrganizeTodo(todoId)
+          },
+          onRun: () => {
+            void this.runSourceRecordingOrganization()
+          },
+          onSave: () => {
+            void this.saveSourceOrganization()
+          },
+          onClose: () => {
+            this.showRecordingSourceOrganizeSheet = false
+          }
+        })
+      }
+
       if (this.showToast) {
         Column() {
           Text(this.toastMessage)
@@ -1730,6 +1961,151 @@ export struct NoteEditView {
         this.resetVoiceDictationState()
       }
     })
+    .bindSheet($$this.showBackgroundPicker, this.buildBackgroundPickerSheet(), {
+      height: 460,
+      dragBar: true,
+      onDisappear: () => {
+        this.showBackgroundPicker = false
+      }
+    })
+  }
+
+  @Builder
+  buildBackgroundPickerSheet() {
+    Column() {
+      Text('设置背景')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(ThemeManager.getInstance().colors.textPrimary)
+        .width('100%')
+        .padding({ left: 24, top: 24, bottom: 16 })
+
+      Scroll() {
+        Column() {
+          Text('预设背景')
+            .fontSize(14)
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
+            .width('100%')
+            .padding({ left: 24, bottom: 12 })
+
+          Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
+            // 默认（跟随主题）
+            Column() {
+              Stack({ alignContent: Alignment.Center }) {
+                Column()
+                  .width('100%')
+                  .height('100%')
+                  .backgroundColor(ThemeManager.getInstance().colors.bg)
+                  .borderRadius(12)
+                Text('默认')
+                  .fontSize(13)
+                  .fontColor(ThemeManager.getInstance().colors.textSecondary)
+              }
+              .width(88)
+              .height(64)
+              .borderRadius(12)
+              .border({
+                width: parseNoteBackground(this.noteBackground).kind === 'default' ? 2 : 1,
+                color: parseNoteBackground(this.noteBackground).kind === 'default'
+                  ? ThemeManager.getInstance().colors.primary
+                  : ThemeManager.getInstance().colors.border
+              })
+            }
+            .margin({ right: 12, bottom: 12 })
+            .onClick(() => {
+              this.clearBackground()
+            })
+
+            ForEach(NOTE_BACKGROUND_PRESETS, (preset: NoteBackgroundPreset) => {
+              Column() {
+                if (preset.kind === 'gradient') {
+                  Column()
+                    .width('100%')
+                    .height('100%')
+                    .linearGradient({
+                      angle: 160,
+                      colors: [[preset.colors[0], 0.0], [preset.colors[1], 1.0]]
+                    })
+                    .borderRadius(12)
+                    .border({
+                      width: isPresetSelected(this.noteBackground, preset.id) ? 2 : 1,
+                      color: isPresetSelected(this.noteBackground, preset.id)
+                        ? ThemeManager.getInstance().colors.primary
+                        : ThemeManager.getInstance().colors.border
+                    })
+                } else {
+                  Column()
+                    .width('100%')
+                    .height('100%')
+                    .backgroundColor(preset.colors[0])
+                    .borderRadius(12)
+                    .border({
+                      width: isPresetSelected(this.noteBackground, preset.id) ? 2 : 1,
+                      color: isPresetSelected(this.noteBackground, preset.id)
+                        ? ThemeManager.getInstance().colors.primary
+                        : ThemeManager.getInstance().colors.border
+                    })
+                }
+              }
+              .width(88)
+              .height(64)
+              .margin({ right: 12, bottom: 12 })
+              .onClick(() => {
+                this.selectPresetBackground(preset.id)
+              })
+            }, (preset: NoteBackgroundPreset) => preset.id)
+          }
+          .width('100%')
+          .padding({ left: 24, right: 12 })
+
+          Text('自定义背景')
+            .fontSize(14)
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
+            .width('100%')
+            .padding({ left: 24, top: 12, bottom: 12 })
+
+          Button('从相册选择图片')
+            .type(ButtonType.Normal)
+            .fontSize(14)
+            .fontColor(ThemeManager.getInstance().colors.textOnPrimary)
+            .backgroundColor(ThemeManager.getInstance().colors.primary)
+            .height(44)
+            .borderRadius(12)
+            .margin({ left: 24, right: 24 })
+            .width('auto')
+            .onClick(async () => {
+              await this.selectCustomBackgroundImage()
+            })
+
+          if (parseNoteBackground(this.noteBackground).kind === 'image') {
+            Row() {
+              Text('当前使用自定义图片背景')
+                .fontSize(13)
+                .fontColor(ThemeManager.getInstance().colors.textSecondary)
+                .layoutWeight(1)
+
+              Button('移除')
+                .type(ButtonType.Normal)
+                .fontSize(13)
+                .fontColor(ThemeManager.getInstance().colors.danger)
+                .backgroundColor(Color.Transparent)
+                .onClick(() => {
+                  this.clearBackground()
+                })
+            }
+            .width('100%')
+            .padding({ left: 24, right: 24, top: 12 })
+          }
+        }
+        .width('100%')
+        .padding({ bottom: 24 })
+      }
+      .layoutWeight(1)
+      .width('100%')
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(ThemeManager.getInstance().colors.bg)
   }
 
   @Builder

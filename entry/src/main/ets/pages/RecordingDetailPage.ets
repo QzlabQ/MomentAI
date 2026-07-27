@@ -1,11 +1,14 @@
 import { Recording } from '../models/Recording'
+import { OrganizationResult, OrganizationTemplateId } from '../models/RecordingOrganization'
+import { RecordingOrganizationSheet } from '../components/recording/RecordingOrganizationSheet'
 import { DataService } from '../services/DataService'
 import {
   RecordingPlaybackService,
   RecordingPlaybackSnapshot,
   RecordingPlaybackState
 } from '../services/recording/RecordingPlaybackService'
-import { RecordingOrganizer } from '../services/recording/RecordingOrganizer'
+import { OrganizationHistoryStore } from '../services/recording/organize/OrganizationHistoryStore'
+import { RecordingOrganizeService } from '../services/recording/organize/RecordingOrganizeService'
 import { RecordingRetryTranscriptionService } from '../services/recording/RecordingRetryTranscriptionService'
 import { RecordingLifecycleState } from '../services/recording/RecordingTypes'
 import {
@@ -48,11 +51,21 @@ struct RecordingDetailPage {
   @Local playbackCurrentTimeMs: number = 0
   @Local playbackDurationMs: number = 0
   @Local playbackErrorMessage: string = ''
+  @Local showOrganizeSheet: boolean = false
+  @Local organizeTemplateId: OrganizationTemplateId = 'meetingMinutes'
+  @Local organizeResult: OrganizationResult | null = null
+  @Local organizeDraftTitle: string = ''
+  @Local organizeSelectedTodoIds: string[] = []
   private uiContext: UIContext | null = null
   private playbackService: RecordingPlaybackService = RecordingPlaybackService.create()
+  private historyStore: OrganizationHistoryStore = new OrganizationHistoryStore()
 
   async aboutToAppear() {
     this.uiContext = this.getUIContext()
+    const hostContext = this.uiContext?.getHostContext()
+    if (hostContext) {
+      await this.historyStore.init(hostContext)
+    }
     const params = this.uiContext?.getRouter().getParams() as Record<string, Object>
     this.recordingId = (params?.['recordingId'] as string) || ''
     await this.loadRecording()
@@ -98,7 +111,23 @@ struct RecordingDetailPage {
     }
   }
 
-  private async organizeIntoNote(): Promise<void> {
+  private openOrganizeSheet(): void {
+    this.organizeTemplateId = 'meetingMinutes'
+    this.organizeResult = null
+    this.organizeDraftTitle = ''
+    this.organizeSelectedTodoIds = []
+    this.showOrganizeSheet = true
+  }
+
+  private toggleOrganizeTodo(todoId: string): void {
+    if (this.organizeSelectedTodoIds.includes(todoId)) {
+      this.organizeSelectedTodoIds = this.organizeSelectedTodoIds.filter((id: string) => id !== todoId)
+    } else {
+      this.organizeSelectedTodoIds = [...this.organizeSelectedTodoIds, todoId]
+    }
+  }
+
+  private async runOrganization(): Promise<void> {
     if (this.recording === null || this.isOrganizing) {
       return
     }
@@ -106,16 +135,45 @@ struct RecordingDetailPage {
     this.isOrganizing = true
     this.errorMessage = ''
     try {
-      const organizer = RecordingOrganizer.createDefault()
-      const note = await organizer.createNoteFromRecording({
+      const service = RecordingOrganizeService.createWithRepository(
+        DataService.getInstance().getRecordingRepository()
+      )
+      const result = await service.organize({
         recordingId: this.recording.id,
-        title: this.recording.title,
-        transcriptText: this.recording.transcriptText
+        recordingTitle: this.recording.title,
+        transcriptText: this.recording.transcriptText,
+        templateId: this.organizeTemplateId
       })
-      await this.loadRecording()
-      this.openLinkedNote(note.id)
+      this.organizeResult = result
+      this.organizeDraftTitle = result.title
+      this.organizeSelectedTodoIds = result.todoSuggestions.map((todo) => todo.id)
     } catch (error) {
       this.errorMessage = error instanceof Error ? error.message : 'AI整理录音失败'
+    } finally {
+      this.isOrganizing = false
+    }
+  }
+
+  private async saveOrganization(): Promise<void> {
+    if (this.organizeResult === null || this.isOrganizing) {
+      return
+    }
+
+    this.isOrganizing = true
+    this.errorMessage = ''
+    try {
+      const service = RecordingOrganizeService.createWithRepository(
+        DataService.getInstance().getRecordingRepository()
+      )
+      this.organizeResult.title = this.organizeDraftTitle.trim()
+      const savedNote = await service.saveAsNote(this.organizeResult)
+      await service.confirmTodos(this.organizeResult, this.organizeSelectedTodoIds)
+      await this.historyStore.save(this.organizeResult)
+      await this.loadRecording()
+      this.showOrganizeSheet = false
+      this.openLinkedNote(savedNote.id)
+    } catch (error) {
+      this.errorMessage = error instanceof Error ? error.message : '褰曢煶鏁寸悊淇濆瓨澶辫触'
     } finally {
       this.isOrganizing = false
     }
@@ -257,32 +315,33 @@ struct RecordingDetailPage {
   }
 
   build() {
-    Column({ space: 16 }) {
-      Row() {
-        Button(RECORDING_UI_TEXT.backButton)
-          .type(ButtonType.Normal)
-          .backgroundColor(Color.Transparent)
-          .fontColor(ThemeManager.getInstance().colors.textSecondary)
-          .onClick(() => {
-            this.uiContext?.getRouter().back()
-          })
+    Stack({ alignContent: Alignment.Bottom }) {
+      Column({ space: 16 }) {
+        Row() {
+          Button(RECORDING_UI_TEXT.backButton)
+            .type(ButtonType.Normal)
+            .backgroundColor(Color.Transparent)
+            .fontColor(ThemeManager.getInstance().colors.textSecondary)
+            .onClick(() => {
+              this.uiContext?.getRouter().back()
+            })
 
-        Text(RECORDING_UI_TEXT.detailTitle)
-          .fontSize(22)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeManager.getInstance().colors.textPrimary)
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
+          Text(RECORDING_UI_TEXT.detailTitle)
+            .fontSize(22)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ThemeManager.getInstance().colors.textPrimary)
+            .layoutWeight(1)
+            .textAlign(TextAlign.Center)
 
-        Button(RECORDING_UI_TEXT.libraryTitle)
-          .type(ButtonType.Normal)
-          .backgroundColor(Color.Transparent)
-          .fontColor(ThemeManager.getInstance().colors.primary)
-          .onClick(() => {
-            this.openLibrary()
-          })
-      }
-      .width('100%')
+          Button(RECORDING_UI_TEXT.libraryTitle)
+            .type(ButtonType.Normal)
+            .backgroundColor(Color.Transparent)
+            .fontColor(ThemeManager.getInstance().colors.primary)
+            .onClick(() => {
+              this.openLibrary()
+            })
+        }
+        .width('100%')
 
       if (this.isLoading) {
         Column() {
@@ -455,8 +514,8 @@ struct RecordingDetailPage {
               .height(44)
               .borderRadius(14)
               .enabled(!this.isOrganizing && canRecordingUseAi(this.recording))
-              .onClick(async () => {
-                await this.organizeIntoNote()
+              .onClick(() => {
+                this.openOrganizeSheet()
               })
 
             Button(RECORDING_UI_TEXT.openLatestNote)
@@ -514,10 +573,42 @@ struct RecordingDetailPage {
         .width('100%')
         .alignItems(HorizontalAlign.Start)
       }
+      }
+      .width('100%')
+      .height('100%')
+      .padding(20)
+      .backgroundColor(ThemeManager.getInstance().colors.bg)
+
+      if (this.showOrganizeSheet) {
+        RecordingOrganizationSheet({
+          titleText: '整理录音',
+          templateId: this.organizeTemplateId,
+          draftTitle: this.organizeDraftTitle,
+          isRunning: this.isOrganizing,
+          result: this.organizeResult,
+          selectedTodoIds: this.organizeSelectedTodoIds,
+          onTemplateIdChange: (value: OrganizationTemplateId) => {
+            this.organizeTemplateId = value
+          },
+          onDraftTitleChange: (value: string) => {
+            this.organizeDraftTitle = value
+          },
+          onToggleTodo: (todoId: string) => {
+            this.toggleOrganizeTodo(todoId)
+          },
+          onRun: () => {
+            void this.runOrganization()
+          },
+          onSave: () => {
+            void this.saveOrganization()
+          },
+          onClose: () => {
+            this.showOrganizeSheet = false
+          }
+        })
+      }
     }
     .width('100%')
     .height('100%')
-    .padding(20)
-    .backgroundColor(ThemeManager.getInstance().colors.bg)
   }
 }

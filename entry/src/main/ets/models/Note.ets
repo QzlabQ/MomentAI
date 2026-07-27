@@ -10,6 +10,8 @@ export class Note {
   @Trace isDeleted: boolean
   @Trace deletedAt?: number
   @Trace isFavorite: boolean
+  /** 背景标识：''=默认(跟随主题)，'preset:<id>'=预设，'image:<uri>'=自定义图片。 */
+  @Trace background: string
 
   constructor(title: string = '', content: string = '', images: string[] = [], tags: string[] = []) {
     this.id = Date.now().toString()
@@ -21,6 +23,7 @@ export class Note {
     this.updatedAt = Date.now()
     this.isDeleted = false
     this.isFavorite = false
+    this.background = ''
   }
 }
 

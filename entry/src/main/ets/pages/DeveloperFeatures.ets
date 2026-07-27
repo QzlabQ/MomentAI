@@ -45,7 +45,7 @@ struct DeveloperFeatures {
 
       Column() {
         Row() {
-          Text('DeepSeek 云端大模型调用（仅供测试使用）')
+          Text('DeepSeekChat 调试入口（仅开发排障使用）')
             .fontSize(16)
             .fontColor(ThemeManager.getInstance().colors.textPrimary)
             .layoutWeight(1)

@@ -127,6 +127,23 @@ struct Index {
     }
   }
 
+  openAssistantPage(focusText: string = ''): void {
+    if (!this.uiContext) {
+      return
+    }
+
+    const params: Record<string, Object> = {}
+    const normalizedFocusText = focusText.trim()
+    if (normalizedFocusText.length > 0) {
+      params['focusText'] = normalizedFocusText
+    }
+
+    this.uiContext.getRouter().pushUrl({
+      url: 'pages/AssistantPage',
+      params
+    }).catch(() => {})
+  }
+
   openTrashPage(): void {
     if (this.uiContext) {
       this.uiContext.getRouter().pushUrl({
@@ -444,6 +461,7 @@ struct Index {
                 onSelectedNoteIdsChange: (ids) => { this.selectedNoteIds = ids },
                 onShowMenuChange: (show) => { this.showNotesMenu = show },
                 onOpenTrash: () => { this.openTrashPage() },
+                onOpenAssistant: () => { this.openAssistantPage() },
                 onNavigateToNote: (noteId: string) => { this.navigateToNote(noteId) }
               })
             }
@@ -518,6 +536,9 @@ struct Index {
                 },
                 onOpenTrash: () => {
                   this.openTrashPage()
+                },
+                onOpenAssistant: () => {
+                  this.openAssistantPage()
                 },
                 onNavigateToNote: (noteId: string) => {
                   this.navigateToNote(noteId)
@@ -662,6 +683,9 @@ struct Index {
       this.SideBarItem(0, '笔记', $r('app.media.note'))
       this.SideBarItem(1, '待办', $r('app.media.to_do'))
 
+      this.SideBarAction('AI 助手', $r('app.media.ai'), () => {
+        this.openAssistantPage()
+      })
       Blank()
         .layoutWeight(1)
 
@@ -757,6 +781,7 @@ struct NotesPage {
   @Event onSelectedNoteIdsChange: (ids: string[]) => void
   @Event onShowMenuChange: (show: boolean) => void
   @Event onOpenTrash: () => void
+  @Event onOpenAssistant: () => void
   @Event onNavigateToNote: (noteId: string) => void
   @Local selectedTags: string[] = []
   @Local sortBy: 'createdAt' | 'updatedAt' = 'updatedAt'
@@ -888,6 +913,26 @@ struct NotesPage {
               .layoutWeight(1)
 
             Row() {
+              Button() {
+                Row({ space: 6 }) {
+                  Image($r('app.media.ai'))
+                    .width(16)
+                    .height(16)
+                  Text('AI 助手')
+                    .fontSize(14)
+                    .fontColor(ThemeManager.getInstance().colors.primary)
+                }
+              }
+              .type(ButtonType.Normal)
+              .backgroundColor(ThemeManager.getInstance().colors.primarySoft)
+              .borderRadius(10)
+              .height(36)
+              .padding({ left: 14, right: 14 })
+              .margin({ right: 12 })
+              .onClick(() => {
+                this.onOpenAssistant()
+              })
+
               Button() {
                 Image($r('app.media.search'))
                   .width(24)
@@ -1427,7 +1472,6 @@ struct TodoPage {
   @Event onNavigateToTodo: (todoId: string) => void
   @Local showMenu: boolean = false
   @Local completingTodoId: string = ''
-  @Local disappearingTodoId: string = ''
   @Local calendarMonth: Date = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
   @Local selectedDateKey: string = ''
   @Local calendarSlideX: number = 0
@@ -1452,8 +1496,14 @@ struct TodoPage {
   getPendingTodos(): Todo[] {
     return [...this.todos].filter((todo: Todo) =>
       todo.status === TodoStatus.PENDING ||
-        todo.id === this.completingTodoId ||
-        todo.id === this.disappearingTodoId
+        todo.id === this.completingTodoId
+    )
+  }
+
+  getCompletedTodos(): Todo[] {
+    return [...this.todos].filter((todo: Todo) =>
+      todo.status === TodoStatus.COMPLETED &&
+        todo.id !== this.completingTodoId
     )
   }
 
@@ -1471,8 +1521,15 @@ struct TodoPage {
     )
   }
 
+  getCompletedTodosOnDate(dateKey: string): Todo[] {
+    return this.getCompletedTodos().filter((todo: Todo) =>
+      todo.dueDate && this.getTodoDateKey(todo) === dateKey
+    )
+  }
+
   getVisibleTodos(): Todo[] {
-    return this.getTodosOnDate(this.getActiveSelectedDateKey())
+    const dateKey = this.getActiveSelectedDateKey()
+    return [...this.getTodosOnDate(dateKey), ...this.getCompletedTodosOnDate(dateKey)]
   }
 
   getRepeatTodosOnDate(date: Date): Todo[] {
@@ -1557,18 +1614,14 @@ struct TodoPage {
     })
 
     setTimeout(() => {
+      // 完成动画播放后，让该待办落入已完成区（排序到底端），而不是淡出消失。
       this.getUIContext().animateTo({ duration: 400, curve: Curve.EaseInOut }, () => {
-        this.disappearingTodoId = todo.id
-      })
-
-      setTimeout(() => {
         this.completingTodoId = ''
-        this.disappearingTodoId = ''
-        DataService.getInstance().updateTodoStatus(todo.id, TodoStatus.COMPLETED, nextDueDateOverride).then(async () => {
-          const refreshedTodos = await DataService.getInstance().getTodos()
-          this.onTodosChange(refreshedTodos)
-        })
-      }, 400)
+      })
+      DataService.getInstance().updateTodoStatus(todo.id, TodoStatus.COMPLETED, nextDueDateOverride).then(async () => {
+        const refreshedTodos = await DataService.getInstance().getTodos()
+        this.onTodosChange(refreshedTodos)
+      })
     }, 600)
   }
 
@@ -2017,7 +2070,7 @@ struct TodoPage {
         .layoutWeight(1)
         .padding({ left: 12 })
         .onClick(() => {
-          if (this.completingTodoId === '' && this.disappearingTodoId === '') {
+          if (this.completingTodoId === '') {
             this.onNavigateToTodo(todo.id)
           }
         })
@@ -2028,8 +2081,7 @@ struct TodoPage {
       .border({ width: 1, color: ThemeManager.getInstance().colors.border })
       .borderRadius(14)
       .margin({ bottom: 10 })
-      .scale({ x: this.disappearingTodoId === todo.id ? 0.8 : 1, y: this.disappearingTodoId === todo.id ? 0.8 : 1 })
-      .opacity(this.disappearingTodoId === todo.id ? 0 : 1)
+      .opacity(todo.status === TodoStatus.COMPLETED && this.completingTodoId !== todo.id ? 0.7 : 1)
       .animation({
         duration: 500,
         curve: Curve.EaseInOut
@@ -2037,7 +2089,7 @@ struct TodoPage {
       .gesture(
         LongPressGesture({ repeat: false, duration: 1000 })
           .onAction(() => {
-            if (this.completingTodoId === '' && this.disappearingTodoId === '') {
+            if (this.completingTodoId === '') {
               this.onTodoToDeleteChange(todo)
               this.onShowDeleteConfirmChange(true)
             }

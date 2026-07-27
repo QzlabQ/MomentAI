@@ -6,6 +6,7 @@ import { reminderAgentManager } from '@kit.BackgroundTasksKit'
 import { notificationManager } from '@kit.NotificationKit'
 import { ThemeType } from '../theme/Theme'
 import { createInMemoryRecordingRepository, RecordingRepository } from './recording/RecordingRepository'
+import { RecordingRecoveryService } from './recording/RecordingRecoveryService'
 import { createRecordingRepository } from './recording/RecordingRepositoryFactory'
 
 const PREFERENCES_NAME = 'moment_data'
@@ -29,6 +30,7 @@ interface RawNote {
   isDeleted: boolean
   deletedAt?: number
   isFavorite?: boolean
+  background?: string
 }
 
 interface RawTodo {
@@ -82,9 +84,25 @@ export class DataService {
         await this.dataPreferences.put(KEY_INITIALIZED, true)
         await this.dataPreferences.flush()
       }
+
+      await this.recoverHistoricalRecordings()
     } catch (err) {
       let error = err as BusinessError
       console.error(`Failed to init DataService. Code: ${error.code}, message: ${error.message}`)
+    }
+  }
+
+  private async recoverHistoricalRecordings(): Promise<void> {
+    const recoveryService: RecordingRecoveryService = new RecordingRecoveryService(
+      this.recordingRepository,
+      async (): Promise<Note[]> => this.getNotes()
+    )
+
+    try {
+      await recoveryService.recover()
+    } catch (err) {
+      const error: BusinessError = err as BusinessError
+      console.error(`Failed to recover historical recordings. Code: ${error.code}, message: ${error.message}`)
     }
   }
 
@@ -118,6 +136,7 @@ export class DataService {
     note.isDeleted = raw.isDeleted || false
     note.deletedAt = raw.deletedAt
     note.isFavorite = raw.isFavorite || false
+    note.background = raw.background || ''
     return note
   }
 
@@ -132,7 +151,8 @@ export class DataService {
       updatedAt: note.updatedAt,
       isDeleted: note.isDeleted,
       deletedAt: note.deletedAt,
-      isFavorite: note.isFavorite
+      isFavorite: note.isFavorite,
+      background: note.background
     }
   }
 
@@ -542,6 +562,24 @@ export class DataService {
     } catch (err) {
       let error = err as BusinessError
       console.error(`Failed to set note favorite. Code: ${error.code}, message: ${error.message}`)
+    }
+  }
+
+  async setNoteBackground(noteId: string, background: string): Promise<void> {
+    if (!this.dataPreferences) return
+    try {
+      const notesJson = await this.dataPreferences.get(KEY_NOTES, '[]') as string
+      const rawNotes = JSON.parse(notesJson) as RawNote[]
+      const noteIndex = rawNotes.findIndex(n => n.id === noteId)
+      if (noteIndex >= 0) {
+        rawNotes[noteIndex].background = background
+        rawNotes[noteIndex].updatedAt = Date.now()
+        await this.dataPreferences.put(KEY_NOTES, JSON.stringify(rawNotes))
+        await this.dataPreferences.flush()
+      }
+    } catch (err) {
+      let error = err as BusinessError
+      console.error(`Failed to set note background. Code: ${error.code}, message: ${error.message}`)
     }
   }
 

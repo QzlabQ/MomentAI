@@ -47,22 +47,83 @@ const ADD_TRANSCRIPTION_SOURCE_SQL: string =
   `ALTER TABLE ${RECORDING_TABLE} ADD COLUMN transcriptionSource TEXT NOT NULL DEFAULT 'cloudRealtime'`
 const ADD_TRANSCRIPTION_STATUS_SQL: string =
   `ALTER TABLE ${RECORDING_TABLE} ADD COLUMN transcriptionStatus TEXT NOT NULL DEFAULT 'idle'`
+const ADD_LAST_ERROR_SQL: string =
+  `ALTER TABLE ${RECORDING_TABLE} ADD COLUMN lastError TEXT NOT NULL DEFAULT ''`
+const ADD_LATEST_NOTE_ID_SQL: string =
+  `ALTER TABLE ${RECORDING_TABLE} ADD COLUMN latestNoteId TEXT NOT NULL DEFAULT ''`
+
+interface RecordingColumnMigration {
+  name: string
+  alterSql: string
+}
+
+const RECORDING_COLUMN_MIGRATIONS: RecordingColumnMigration[] = [
+  {
+    name: 'transcriptionSource',
+    alterSql: ADD_TRANSCRIPTION_SOURCE_SQL
+  },
+  {
+    name: 'transcriptionStatus',
+    alterSql: ADD_TRANSCRIPTION_STATUS_SQL
+  },
+  {
+    name: 'lastError',
+    alterSql: ADD_LAST_ERROR_SQL
+  },
+  {
+    name: 'latestNoteId',
+    alterSql: ADD_LATEST_NOTE_ID_SQL
+  }
+]
 
 function parseRecordingState(state: string): RecordingLifecycleState {
   return state as RecordingLifecycleState
 }
 
-async function safeAddColumn(store: relationalStore.RdbStore, sql: string): Promise<void> {
+function normalizeColumnName(name: string): string {
+  return name.trim().toLowerCase()
+}
+
+export function buildMissingRecordingColumnSqls(existingColumns: string[]): string[] {
+  const existingColumnSet: Set<string> = new Set(
+    existingColumns.map((columnName: string) => normalizeColumnName(columnName))
+  )
+
+  return RECORDING_COLUMN_MIGRATIONS
+    .filter((migration: RecordingColumnMigration) => !existingColumnSet.has(normalizeColumnName(migration.name)))
+    .map((migration: RecordingColumnMigration) => migration.alterSql)
+}
+
+async function listTableColumns(store: relationalStore.RdbStore, tableName: string): Promise<string[]> {
+  const resultSet: relationalStore.ResultSet = await store.querySql(`PRAGMA table_info(${tableName})`)
+  const columns: string[] = []
+
   try {
-    await store.executeSql(sql)
-  } catch (error) {
-    const businessError: BusinessError = error as BusinessError
-    const message: string = businessError.message ?? ''
-    if (message.includes('duplicate') || message.includes('exists')) {
-      return
+    if (resultSet.rowCount <= 0) {
+      return columns
     }
-    throw new Error(message.length > 0 ? message : 'Failed to add recording column')
+
+    resultSet.goToFirstRow()
+    do {
+      columns.push(resultSet.getString(resultSet.getColumnIndex('name')))
+    } while (resultSet.goToNextRow())
+
+    return columns
+  } finally {
+    resultSet.close()
   }
+}
+
+async function ensureRecordingSchema(store: relationalStore.RdbStore): Promise<void> {
+  await store.executeSql(CREATE_RECORDING_TABLE_SQL)
+  const existingColumns: string[] = await listTableColumns(store, RECORDING_TABLE)
+  const missingColumnSqls: string[] = buildMissingRecordingColumnSqls(existingColumns)
+
+  for (const sql of missingColumnSqls) {
+    await store.executeSql(sql)
+  }
+
+  await store.executeSql(CREATE_NOTE_LINK_TABLE_SQL)
 }
 
 class RdbRecordingRepository implements RecordingRepository {
@@ -192,10 +253,7 @@ export async function createRecordingRepository(context: Context): Promise<Recor
       securityLevel: relationalStore.SecurityLevel.S3
     }
     const store: relationalStore.RdbStore = await relationalStore.getRdbStore(context, config)
-    await store.executeSql(CREATE_RECORDING_TABLE_SQL)
-    await safeAddColumn(store, ADD_TRANSCRIPTION_SOURCE_SQL)
-    await safeAddColumn(store, ADD_TRANSCRIPTION_STATUS_SQL)
-    await store.executeSql(CREATE_NOTE_LINK_TABLE_SQL)
+    await ensureRecordingSchema(store)
     return new RdbRecordingRepository(store)
   } catch (err) {
     const error: BusinessError = err as BusinessError
