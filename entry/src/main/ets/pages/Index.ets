@@ -1516,15 +1516,15 @@ struct TodoPage {
   }
 
   getTodosOnDate(dateKey: string): Todo[] {
-    return this.getPendingTodos().filter((todo: Todo) =>
-      todo.dueDate && this.getTodoDateKey(todo) === dateKey
-    )
+    return this.getPendingTodos()
+      .filter((todo: Todo) => todo.dueDate && this.getTodoDateKey(todo) === dateKey)
+      .sort((a: Todo, b: Todo) => (a.dueDate ?? 0) - (b.dueDate ?? 0))
   }
 
   getCompletedTodosOnDate(dateKey: string): Todo[] {
-    return this.getCompletedTodos().filter((todo: Todo) =>
-      todo.dueDate && this.getTodoDateKey(todo) === dateKey
-    )
+    return this.getCompletedTodos()
+      .filter((todo: Todo) => todo.dueDate && this.getTodoDateKey(todo) === dateKey)
+      .sort((a: Todo, b: Todo) => a.updatedAt - b.updatedAt)
   }
 
   getVisibleTodos(): Todo[] {
